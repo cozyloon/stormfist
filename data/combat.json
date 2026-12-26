@@ -2,9 +2,9 @@
  "note": "Every fighting value. Times are steps, 60 to a second. s a r = start-up, active, recovery. Paths are [left, up, forward] in metres from the feet; nobody hits with hands or feet: the path only moves the hand or foot that throws the element. shot = what is thrown, walk = how fast you may move meanwhile, link = steps after release before the next in a string, home = how hard it bends towards a target in sight. cd = seconds.",
  "all": { "grey": 0.4, "greyRate": 15, "greyWait": 4, "chi": 100, "chiRate": 12, "chiWait": 0.8, "tired": 3, "tiredSlow": 0.9, "guard": 100, "guardRate": 20, "guardWait": 1.5, "guardOpen": 1, "abilityThrough": 0.2, "blockCos": 0.5,
   "perfect": 8, "perfectOpen": 30, "perfectChi": 15, "ultDealt": 12, "ultTaken": 20, "ultKeep": 0.5, "lead":0.4, "dodgeChi": 20, "escapeChi": 50, "escapeCd": 25, "escapePush": 4, "strongChi": 20, "strongHold": 21, "buffer": 8, "bufferString": 20,
-  "comboFree": 3, "comboStep": 0.1, "comboLeast": 0.3, "comboCap": 0.4, "comboCapUlt": 0.55, "drWindow": 10, "wallHit": 40, "round": 90, "stormTime": 20, "stormFrom": 30, "stormTo": 150, "wins": 2, "blockWalk": 2.4 },
+  "comboFree": 3, "comboStep": 0.1, "comboLeast": 0.3, "comboCap": 0.4, "comboCapUlt": 0.55, "drWindow": 10, "wallHit": 40, "round": 90, "stormTime": 20, "stormFrom": 30, "stormTo": 150, "wins": 2, "blockWalk": 2.4, "mudSlow": 0.25, "mudTime": 6, "mudSize": 2.2, "wallHeavy": 1.4, "lightMax": 4, "lightMemory": 85, "lightRest": 45 },
  "fighters": {
-  "fire": { "name": "Kessa", "hp": 950, "run": 6.3, "weight": 0.95, "moves": {
+  "fire": { "name": "Kessa", "hp": 970, "run": 6.3, "weight": 0.95, "moves": {
     "l1": {"name":"Fire bolt, left","s":10,"a":3,"r":12,"dmg":22,"limb":"hl","path":[[0.12,1.32,0.45],[0.02,1.40,0.98]],"rad":0.26,"push":0.5,"stun":18,"shot":"bolt","walk":0.62,"link":8},
     "l2": {"name":"Fire bolt, right","s":10,"a":3,"r":13,"dmg":22,"limb":"hr","path":[[-0.15,1.30,0.40],[0.03,1.38,1.02]],"rad":0.26,"push":0.5,"stun":22,"shot":"bolt","walk":0.62,"link":8},
     "l3": {"name":"Fire bolt, kick","s":11,"a":3,"r":15,"dmg":26,"limb":"fr","path":[[-0.10,0.75,0.45],[0.0,1.08,1.08]],"rad":0.28,"push":0.7,"stun":25,"shot":"bolt","walk":0.4,"link":9},
@@ -21,9 +21,29 @@
     "l4": {"name":"Surge","s":13,"a":4,"r":18,"dmg":44,"limb":"both","path":[[0,1.10,0.40],[0,1.28,1.05]],"rad":0.36,"push":3.2,"stun":30,"shot":"surge","walk":0.3},
     "heavy": {"name":"Breaker","s":28,"a":6,"r":26,"dmg":110,"limb":"both","path":[[0,2.10,0.35],[0,0.80,1.20]],"rad":0.42,"push":3.4,"stun":40,"down":1,"guard":60,"shot":"crash","walk":0.25},
     "a1": {"name":"Ice shards","s":20,"a":13,"r":20,"dmg":42,"chi":25,"cd":7,"walk":0.4,"shot":"shard","every":6,"count":3,"push":0.4,"stun":20,"slow":[0.25,2]},
-    "a2": {"name":"Healing stream","s":24,"a":100,"r":16,"chi":35,"cd":14,"walk":0.45,"heal":160},
+    "a2": {"name":"Healing stream","s":24,"a":100,"r":16,"chi":35,"cd":14,"walk":0.45,"heal":145},
     "mv": {"name":"Ice slide","s":6,"a":30,"r":10,"chi":20,"cd":8,"dash":7,"free":1,"low":1},
-    "ult": {"name":"Tidal wave","s":50,"a":1,"r":60,"dmg":260,"shot":"wave","push":3,"stun":40,"freeze":1.2} } } },
+    "ult": {"name":"Tidal wave","s":50,"a":1,"r":60,"dmg":260,"shot":"wave","push":3,"stun":40,"freeze":1.2} } },
+  "earth": { "name": "Tor", "hp": 1110, "run": 5.5, "weight": 1.3, "moves": {
+    "l1": {"name":"Stone shot, left","s":12,"a":3,"r":13,"dmg":24,"limb":"hl","path":[[0.22,1.10,0.35],[0.02,1.32,1.00]],"rad":0.27,"push":0.6,"stun":22,"shot":"stone","walk":0.55,"link":9},
+    "l2": {"name":"Stone shot, right","s":12,"a":3,"r":13,"dmg":24,"limb":"hr","path":[[-0.22,1.10,0.35],[0.02,1.32,1.02]],"rad":0.27,"push":0.6,"stun":23,"shot":"stone","walk":0.55,"link":9},
+    "l3": {"name":"Stone shot, rising","s":13,"a":4,"r":15,"dmg":28,"limb":"hl","path":[[0.10,0.55,0.45],[0.0,1.45,0.95]],"rad":0.28,"push":0.8,"stun":26,"shot":"stone","walk":0.4,"link":9},
+    "l4": {"name":"Stone spread","s":14,"a":4,"r":18,"dmg":40,"limb":"both","path":[[0,0.95,0.40],[0,1.25,1.02]],"rad":0.34,"push":3.4,"stun":30,"shot":"stones","walk":0.25},
+    "heavy": {"name":"Boulder","s":30,"a":6,"r":26,"dmg":105,"limb":"both","path":[[0,2.05,0.30],[0,0.95,1.10]],"rad":0.42,"push":3.6,"stun":40,"down":1,"guard":60,"shot":"boulder","walk":0.2},
+    "a1": {"name":"Rock throw","s":22,"a":1,"r":20,"dmg":105,"chi":25,"cd":7,"walk":0.3,"shot":"rock","push":2.6,"stun":30},
+    "a2": {"name":"Stone wall","s":20,"a":1,"r":18,"chi":35,"cd":12,"wall":{"hp":180,"life":6,"posts":5,"strong":7,"gap":0.60,"r":0.36,"h":2.3,"ahead":1.7}},
+    "mv": {"name":"Pillar launch","s":8,"a":1,"r":5,"chi":20,"cd":8,"launch":14,"forward":8},
+    "ult": {"name":"Earthquake","s":55,"a":2,"r":40,"dmg":280,"quake":7,"push":3,"stun":45,"down":1} } },
+  "air": { "name": "Ilo", "hp": 880, "run": 6.8, "weight": 0.8, "glide": 2.6, "moves": {
+    "l1": {"name":"Wind blade, left","s":10,"a":3,"r":12,"dmg":18,"limb":"hl","path":[[0.70,1.20,0.55],[-0.20,1.38,1.05]],"rad":0.26,"push":0.6,"stun":19,"shot":"gale","walk":0.75,"link":8},
+    "l2": {"name":"Wind blade, right","s":10,"a":3,"r":12,"dmg":18,"limb":"hr","path":[[-0.70,1.20,0.55],[0.20,1.38,1.05]],"rad":0.26,"push":0.6,"stun":21,"shot":"gale","walk":0.75,"link":8},
+    "l3": {"name":"Wind blade, kick","s":11,"a":4,"r":14,"dmg":22,"limb":"fl","path":[[0.80,0.80,0.45],[-0.35,1.20,1.00]],"rad":0.28,"push":0.8,"stun":24,"shot":"gale","walk":0.55,"link":9},
+    "l4": {"name":"Wind ring","s":13,"a":4,"r":16,"dmg":30,"limb":"both","path":[[0,1.10,0.38],[0,1.28,1.05]],"rad":0.34,"push":4.2,"stun":30,"shot":"ring","walk":0.4},
+    "heavy": {"name":"Downburst","s":28,"a":6,"r":26,"dmg":74,"limb":"both","path":[[0,2.10,0.30],[0,0.75,1.15]],"rad":0.40,"push":4.4,"stun":40,"down":1,"guard":60,"shot":"burst","walk":0.4},
+    "a1": {"name":"Gust","s":18,"a":1,"r":20,"dmg":60,"chi":25,"cd":6,"walk":0.5,"shot":"gust","push":5,"stun":26},
+    "a2": {"name":"Vortex","s":26,"a":1,"r":22,"dmg":65,"chi":35,"cd":13,"walk":0.35,"shot":"vortex","push":1.2,"stun":38},
+    "mv": {"name":"Air scooter","s":8,"a":1,"r":3,"chi":20,"cd":8,"walk":0.9,"ride":150},
+    "ult": {"name":"Cyclone","s":50,"a":1,"r":50,"dmg":260,"shot":"cyclone","push":2.5,"stun":40,"down":1,"lift":10} } } },
  "shots": {
   "bolt":  {"speed":23,"r":0.20,"wide":0,"life":38,"y":1.3,"mass":1,"el":"fire","home":10},
   "sweep": {"speed":20,"r":0.24,"wide":0.6,"life":38,"y":1.15,"mass":2,"el":"fire","home":6},
@@ -34,6 +54,17 @@
   "crash": {"speed":18,"r":0.55,"wide":0,"life":60,"y":1.2,"mass":4,"el":"water","home":7},
   "arc":   {"speed":15,"r":0.32,"wide":0.75,"life":52,"y":0.85,"mass":3,"el":"fire","home":4,"strong":{"wide":1.25}},
   "shard": {"speed":23,"r":0.17,"wide":0,"life":46,"y":1.25,"mass":2,"el":"water","home":10,"strong":{"r":0.26}},
-  "wave":  {"speed":13,"r":0.6,"wide":3.2,"life":66,"y":0.9,"mass":9,"el":"water","tall":1}
+  "wave":  {"speed":13,"r":0.6,"wide":3.2,"life":66,"y":0.9,"mass":9,"el":"water","tall":1},
+  "stone":   {"speed":21,"r":0.20,"wide":0,"life":40,"y":1.25,"mass":1,"el":"earth","home":8},
+  "stones":  {"speed":19,"r":0.24,"wide":0.55,"life":40,"y":1.15,"mass":3,"el":"earth","home":5},
+  "boulder": {"speed":16,"r":0.52,"wide":0,"life":66,"y":1.15,"mass":5,"el":"earth","home":5},
+  "rock":    {"speed":22,"r":0.34,"wide":0,"life":52,"y":1.2,"mass":4,"el":"earth","home":6,"strong":{"r":0.48}},
+  "slab":    {"speed":15,"r":0.45,"wide":1.1,"life":60,"y":1.1,"mass":7,"el":"earth","home":2},
+  "gale":    {"speed":25,"r":0.24,"wide":0,"life":36,"y":1.3,"mass":1,"el":"air","home":11},
+  "ring":    {"speed":21,"r":0.30,"wide":0.5,"life":42,"y":1.15,"mass":2,"el":"air","home":6},
+  "burst":   {"speed":17,"r":0.60,"wide":0,"life":60,"y":1.2,"mass":4,"el":"air","home":7},
+  "gust":    {"speed":19,"r":0.40,"wide":0.9,"life":42,"y":1.1,"mass":3,"el":"air","home":3,"turns":3,"strong":{"wide":1.4}},
+  "vortex":  {"speed":12,"r":0.75,"wide":0,"life":120,"y":1.0,"mass":5,"el":"air","home":0,"slowTo":2.5,"pull":3.4,"reach":4.5,"own":1,"strong":{"r":0.95}},
+  "cyclone": {"speed":8.5,"r":1.15,"wide":0,"life":120,"y":1.0,"mass":9,"el":"air","home":5,"tall":1}
  }
 }

@@ -17,7 +17,7 @@ export const MOVE = {
 const sqrt = Math.sqrt, TC = 0.9816271834476640, TS = 0.1908089953765448; // turning is at most 11 degrees a step: cosine and sine, written out
 
 export function spawn(x = 0, z = 0, fx = 0, fz = 1) {
-  return { x, y: 0, z, vx: 0, vy: 0, vz: 0, fx, fz, mode: 'ground', t: 0, pb: 0, jb: 99, off: 0, dj: 1, ad: 1, cool: 0, wid: -1, wx: 0, wz: 0, wd: 1, lid: -1, lc: 0, dx: 0, dz: 1, top: 0, gx: 0, gz: 0, gy: 0, ev: 0, hit: 0, tick: 0 };
+  return { x, y: 0, z, vx: 0, vy: 0, vz: 0, fx, fz, mode: 'ground', t: 0, lift: 0, pb: 0, jb: 99, off: 0, dj: 1, ad: 1, cool: 0, wid: -1, wx: 0, wz: 0, wd: 1, lid: -1, lc: 0, dx: 0, dz: 1, top: 0, gx: 0, gz: 0, gy: 0, ev: 0, hit: 0, tick: 0 };
 }
 export const copy = (a, b) => { for (const k in a) b[k] = a[k]; return b; };
 
@@ -69,7 +69,7 @@ export function step(s, inp, A) {
     s.vx = -s.wx * 0.5; s.vz = -s.wz * 0.5; s.vy = M.climb * (1 - s.t / M.climbTicks * 0.8); turn(s, -s.wx, -s.wz); if (press & BTN.jump) { if (ux * s.wx + uz * s.wz > -0.3) leap(s, ux, uz); else if (s.dj) { s.dj = 0; s.t = 2; s.ev |= EV.double; } } else if (s.t >= M.climbTicks || !mag) { set(s, 'air'); s.off = 99; }
   } else {
     const v = sqrt(s.vx * s.vx + s.vz * s.vz), top = mag * Math.max(M.run, Math.min(v, 9.4)); if (inp.drive) { s.vx = inp.drive.x; s.vz = inp.drive.z; } else if (mag) { toward(s, ux * top, uz * top, M.air); turn(s, ux, uz); } else toward(s, 0, 0, M.air * 0.35);
-    s.vy -= (s.vy > 0 ? M.gUp + (held & BTN.jump ? 0 : M.cut) : M.gDown) * DT; if (s.vy < -M.fall) s.vy = -M.fall; s.off++;
+    s.vy -= (s.vy > 0 ? M.gUp + (held & BTN.jump || s.lift ? 0 : M.cut) : M.gDown) * DT; if (s.vy < -M.fall) s.vy = -M.fall; if (s.vy <= 0) s.lift = 0; s.off++;
     if (wantJump) { if (s.off <= M.coyote && s.vy <= 0) jump(s, M.jump); else if (s.dj && press & BTN.jump) { s.dj = 0; const k = Math.max(v, 5.5); if (mag) { s.vx = s.vx * 0.3 + ux * k * 0.7; s.vz = s.vz * 0.3 + uz * k * 0.7; } jump(s, M.double); s.ev = (s.ev & ~EV.jump) | EV.double; } }
   }
   if (windy && s.mode !== 'dodge') { if (s.mode === 'ground' || s.mode === 'slide') { set(s, 'air'); s.ev |= EV.wind; } s.off = 99; s.vy += (9 - s.vy) * 0.3; s.dj = s.ad = 1; s.wid = s.lid = -1; }

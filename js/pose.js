@@ -47,8 +47,8 @@ export function pose(p, c) {
 }
 /** Keeps the difference between where the body was and where the new movement wants it, and lets it fade. */
 export function blender() {
-  const now = new Float32Array(I.size), off = new Float32Array(I.size), vel = new Float32Array(I.size), last = new Float32Array(I.size), want = new Float32Array(I.size); let clip = null, k = 0, rate = 14, first = true;
+  const now = new Float32Array(I.size), off = new Float32Array(I.size), vel = new Float32Array(I.size), last = new Float32Array(I.size), want = new Float32Array(I.size); let clip = null, k = 0, rate = 14, first = true, spin = 0, sk = 0, sr = 1;
   return { now, want, clip: () => clip,
-    step(c, dt, time = 0.17, again = false) { pose(want, c); if (first) { now.set(want); last.set(want); first = false; clip = c.clip; } else if (c.clip !== clip || again) { clip = c.clip; for (let i = 0; i < I.size; i++) off[i] = now[i] - want[i]; off[I.pitch] = wrapPi(off[I.pitch]); off[I.turn] = wrapPi(off[I.turn]); rate = 3 / time; k = 1; }
-      if (k > 0) { k = Math.max(0, k - dt * rate / 3); const e = k * k * k * (k * (k * 6 - 15) + 10); for (let i = 0; i < I.size; i++) now[i] = want[i] + off[i] * e; } else now.set(want); return now; } };
+    step(c, dt, time = 0.17, again = false) { pose(want, c); if (first) { now.set(want); last.set(want); first = false; clip = c.clip; } else if (c.clip !== clip || again) { const was = clip; clip = c.clip; for (let i = 0; i < I.size; i++) off[i] = now[i] - want[i]; if (was === 'flip' && (clip === 'blow' || clip === 'glide' || clip === 'guard') && now[I.pitch] > 1) { spin = now[I.pitch] - PI * 2; sk = 1; sr = 1 / (0.09 + 0.17 * -spin / (PI * 2)); off[I.pitch] = 0; } else if (sk > 0 && clip === 'blow') off[I.pitch] = wrapPi(off[I.pitch] - spin * sk * sk); else { sk = 0; off[I.pitch] = wrapPi(off[I.pitch]); } /* a somersault that is cut short still finishes its turn */ off[I.turn] = wrapPi(off[I.turn]); rate = 3 / time; k = 1; }
+      if (k > 0) { k = Math.max(0, k - dt * rate / 3); const e = k * k * k * (k * (k * 6 - 15) + 10); for (let i = 0; i < I.size; i++) now[i] = want[i] + off[i] * e; } else now.set(want); if (sk > 0) { sk = Math.max(0, sk - dt * sr); now[I.pitch] += spin * sk * sk; now[I.piv] = Math.max(now[I.piv], 0.98 * Math.min(1, sk * 4)); } return now; } };
 }

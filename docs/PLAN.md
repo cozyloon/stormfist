@@ -41,6 +41,17 @@ New: movement, combat rules, animation, hit checks, bots, match server, accounts
 > | Maren, before | 35, 35, 40, 60 | Breaker 110 | Ice shards 3 x 35 | Heals 160 in 3 s | Tidal wave 260 |
 > | Maren, now | 26, 26, 30, 44 | Breaker 110 | Ice shards 3 x 42 | Heals 160 in 1.7 s | Tidal wave 260 |
 
+> **Changed in stage 3.** Tor and Ilo throw everything too. These numbers replace their tables below.
+>
+> | | Health | Light 1 to 4 | Heavy | First ability | Second ability | Ultimate |
+> |---|---|---|---|---|---|---|
+> | Tor, plan | 1,100 | 35, 35, 40, 60 | Hammer 110 | Rock throw 120 | Wall, 220 health | Earthquake 280 |
+> | Tor, now | 1,110 | 24, 24, 28, 40 | Boulder 105 | Rock throw 105 | Wall, 180 health | Earthquake 280 |
+> | Ilo, plan | 900 | 35, 35, 40, 60 | Downburst 110 | Gust 70, pushes 6 m | Vortex 60 | Cyclone 260 |
+> | Ilo, now | 880 | 18, 18, 22, 30 | Downburst 74 | Gust 60, turns up to 3 shots | Vortex 65 | Cyclone 260 |
+>
+> Also changed: Kessa's health 950 to 970, and Maren's healing 160 to 145. New for everyone: after 4 light hits in a row, light attacks pass through the fighter who was hit until 0.75 s after they can move again. Heavy attacks and abilities still land.
+
 Start-up, active and recovery are in frames, 60 to a second. CD is cooldown in seconds.
 
 ### Water: Maren

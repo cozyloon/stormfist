@@ -34,16 +34,17 @@
   <div class="plate"><b id="lname">Kessa</b><span id="lrole">Fire</span><button id="change" class="plain">Change fighter</button></div>
   <div class="dock">
     <fieldset class="pick modes" id="against"><legend>Opponent</legend><label><input type="radio" name="foe" value="practice" checked><b>Practice target</b><span>Learn the moves</span></label><label><input type="radio" name="foe" value="easy"><b>Bot, easy</b><span>Slow to react</span></label><label><input type="radio" name="foe" value="normal"><b>Bot, normal</b><span>Blocks and dodges</span></label><label><input type="radio" name="foe" value="hard"><b>Bot, hard</b><span>Punishes mistakes</span></label></fieldset>
+    <fieldset class="pick them" id="them"><legend>Their fighter</legend><label><input type="radio" name="them" value="any" checked><b>Any</b></label><label data-el="fire"><input type="radio" name="them" value="fire"><b>Fire</b></label><label data-el="water"><input type="radio" name="them" value="water"><b>Water</b></label><label data-el="earth"><input type="radio" name="them" value="earth"><b>Earth</b></label><label data-el="air"><input type="radio" name="them" value="air"><b>Air</b></label></fieldset>
     <button id="play" class="main huge">Fight</button>
   </div>
   <nav><button class="plain" data-open="options">Settings</button></nav>
-  <p class="note">Early build: two fighters, one battleground. All opponents are bots.</p>
+  <p class="note">Early build: four fighters, one battleground. All opponents are bots.</p>
 </section>
 
 <section id="select" class="screen menu" hidden>
   <div class="hero"><p id="srole"></p><h2 id="sname"></h2><p id="sline"></p><dl id="stats"></dl></div>
   <ul id="kit" aria-label="Abilities"></ul>
-  <fieldset class="tiles" id="whoami"><legend>Choose your fighter</legend><label data-el="fire"><input type="radio" name="kind" value="fire" checked><canvas width="150" height="180"></canvas><b>Kessa</b></label><label data-el="water"><input type="radio" name="kind" value="water"><canvas width="150" height="180"></canvas><b>Maren</b></label><div class="later"><b>Earth</b><span>Next stage</span></div><div class="later"><b>Air</b><span>Next stage</span></div></fieldset>
+  <fieldset class="tiles" id="whoami"><legend>Choose your fighter</legend><label data-el="fire"><input type="radio" name="kind" value="fire" checked><canvas width="150" height="180"></canvas><b>Kessa</b></label><label data-el="water"><input type="radio" name="kind" value="water"><canvas width="150" height="180"></canvas><b>Maren</b></label><label data-el="earth"><input type="radio" name="kind" value="earth"><canvas width="150" height="180"></canvas><b>Tor</b></label><label data-el="air"><input type="radio" name="kind" value="air"><canvas width="150" height="180"></canvas><b>Ilo</b></label></fieldset>
   <div class="go"><button id="back" class="plain">Back</button><button id="lockin" class="main huge">Lock in</button></div>
 </section>
 
