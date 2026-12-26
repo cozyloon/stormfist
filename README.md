@@ -2,17 +2,27 @@
 
 An elemental arena battle game for computer and phone browsers. 1v1 and 2v2.
 
-Status: stage 3 approved. Kessa (fire), Maren (water), Tor (earth) and Ilo (air) fight at range with their elements in the mountain temple, against a practice target or a bot. The elements affect each other: water puts out fire, fire melts ice, stone walls stop shots, wind turns shots back, and water on earth makes mud. There is a lobby, a character select, music and sound. No online play yet. See [the plan](docs/PLAN.md) and [the brief](docs/BRIEF.md).
+Status: stage 4 approved. Play it at https://stormfist.stormfist.workers.dev. Kessa (fire), Maren (water), Tor (earth) and Ilo (air) fight at range with their elements in the mountain temple. The elements affect each other. Play a practice target or a bot, find a random online opponent, or open a custom room and share its code. See [the plan](docs/PLAN.md) and [the brief](docs/BRIEF.md).
 
 ## Run it
 
-`npm start`, then open http://127.0.0.1:8110/. There is nothing to build or install.
+`npm start`, then open http://127.0.0.1:8110/. There is nothing to build or install. This also starts the match server, so two browser windows can play each other.
 
-- `npm test` runs the fight, element, random play, movement and camera tests.
+- `npm test` runs all tests, the online ones included.
+- `?room=CODE` opens a custom room directly.
+- `node tools/online-player.mjs` starts a test opponent that waits in Find match. For testing on your own computer only.
 - `?q=low`, `?q=medium` or `?q=high` sets the picture quality.
 - `?bench` lets two bots fight for a few seconds and shows the speed. `?bench&pair=earth,air` picks the fighters.
 - `tests/view.html` is a page for checking pictures.
 - `node tools/draw-battlegrounds.mjs` checks the layouts and draws `docs/battlegrounds.svg`.
+
+## Put it online
+
+The game and its match server run on Cloudflare Workers. `wrangler.jsonc` holds the settings and `.assetsignore` keeps everything except the game files off the site.
+
+1. Make a Cloudflare account. The free plan is enough to start: about 150 matches a day by our estimate.
+2. In this folder: `npx wrangler login`, then `npx wrangler deploy`.
+3. Open the address it prints. If the game is served from somewhere else, put that address in `js/config.js`.
 
 ## Where things are
 
@@ -20,5 +30,8 @@ Status: stage 3 approved. Kessa (fire), Maren (water), Tor (earth) and Ilo (air)
 - `data/combat.json` holds every combat number.
 - `js/bot.js` plays the bots. `node tools/bot-fights.mjs` lets them fight many rounds to check the balance.
 - `js/synth.js` and `js/music.js` make every sound and the music in code.
+- `server/` is the match server: `room.js` runs a match, `queue.js` pairs players, `worker.js` is the Cloudflare part.
+- `js/net.js` is the connection, and `js/rollback.js` shows your own moves at once and corrects guesses about the other player.
+- `js/falls.js` holds falling, knockouts and getting up. `js/acts.js` holds each fighter's stance, run, round opening and victory.
 - `data/battlegrounds.json` holds the three layouts.
 - `js/body.js` and `js/pose.js` make the fighter and its movement. `js/temple.js` makes the temple.

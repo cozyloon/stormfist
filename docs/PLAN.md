@@ -124,7 +124,17 @@ Extra abilities. Slot 1 costs 25 chi and slot 2 costs 35, like the starting ones
 | Fire | Fire darts: 5 x 20, 6 s. Ember trap: 90, visible on the floor, 8 s | Flame wall: burns 100 in all, 13 s. Rising flame: 120, launches, 11 s |
 | Air | Air blade: 90, thin and fast, 7 s. Double gust: 2 x 40, 6 s | Spinning shield: stops projectiles 2 s, 14 s. Feather fall: glide and drop for 110, 11 s |
 
-## 6. Network: a decision for you
+## 6. Network
+
+**Decided: Cloudflare Durable Objects run the matches. Supabase keeps accounts, coins, ranks and leaderboards later.** How it works since stage 4:
+
+- Players send only their buttons. The match server runs the same rules, so a changed game cannot invent health or damage.
+- Your own move shows at once. The other player's next moves are guessed, and a wrong guess is replayed and glides into place.
+- The server decides buttons that are more than 150 ms late. Nobody can change what already happened.
+- A player who drops has 20 seconds in total to come back.
+- Known limit: a changed game could see the other player's buttons up to 150 ms before they show on screen.
+
+The measurements behind the decision:
 
 I measured Supabase from this computer, with two test players and 400 messages.
 

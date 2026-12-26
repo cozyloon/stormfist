@@ -1,0 +1,33 @@
+// The match server on Cloudflare. The game's own files are served by Cloudflare without running this.
+// One Queue for everybody who presses Find match, and one Room for each match. Lines are "hibernatable": a room where people only wait costs nothing.
+import { DurableObject } from 'cloudflare:workers';
+import data from '../data/battlegrounds.json';
+import D from '../data/combat.json';
+import { hostRoom, hostQueue, makeCode } from './lines.js';
+const bytes = n => crypto.getRandomValues(new Uint8Array(n)), now = () => Date.now();
+
+export default {
+  async fetch(req, env) {
+    const path = new URL(req.url).pathname; if (path === '/api/up') return Response.json({ ok: true }); if (req.headers.get('Upgrade') !== 'websocket') return new Response('Not found', { status: 404 });
+    if (path === '/api/queue') return env.QUEUE.get(env.QUEUE.idFromName('all')).fetch(req);
+    if (path === '/api/room/new') { for (let k = 0; k < 5; k++) { const code = makeCode(bytes), room = env.ROOM.get(env.ROOM.idFromName(code)); if (await room.open(code, 'custom', null)) return room.fetch(req); } return new Response('Busy', { status: 503 }); }
+    const m = /^\/api\/room\/([2-9A-HJKMNP-Z]{6})$/.exec(path); return m ? env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(req) : new Response('Not found', { status: 404 });
+  },
+};
+
+/** One object for each connection, kept between messages. What must survive a sleep is attached to the connection itself. */
+const known = new WeakMap();
+function line(ws) { let l = known.get(ws); if (!l) { const a = ws.deserializeAttachment() || {}; l = { seat: a.seat ?? -1, who: a.who, send: d => ws.send(d), close: (c, w) => { try { ws.close(c, w); } catch { /* already closed */ } }, mark: seat => ws.serializeAttachment({ seat }), keep: who => ws.serializeAttachment({ who }) }; known.set(ws, l); } return l; }
+class Lines extends DurableObject {
+  fetch() { const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); return new Response(null, { status: 101, webSocket: a }); }
+  webSocketMessage(ws, d) { return this.host.message(line(ws), d); }
+  webSocketClose(ws) { this.host.closed(line(ws)); }
+  webSocketError(ws) { this.host.closed(line(ws)); }
+}
+export class Room extends Lines {
+  constructor(ctx, env) { super(ctx, env); ctx.blockConcurrencyWhile(async () => { const saved = await ctx.storage.get('room') || null; this.host = hostRoom({ data, D, now, random: Math.random, saved, lines: ctx.getWebSockets().map(line), save: s => { ctx.storage.put('room', s); }, wipe: () => { ctx.storage.deleteAll(); }, log: r => console.log(JSON.stringify({ match: r.why, secs: r.secs, kinds: r.kinds, winner: r.winner, fixes: r.fixes, late: r.late })) }); }); }
+  open(code, kind, tokens) { return this.host.open(code, kind, tokens); }
+}
+export class Queue extends Lines {
+  constructor(ctx, env) { super(ctx, env); this.host = hostQueue({ D, now, bytes, lines: ctx.getWebSockets().map(line), make: (code, T) => env.ROOM.get(env.ROOM.idFromName(code)).open(code, 'random', T) }); }
+}

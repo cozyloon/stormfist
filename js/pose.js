@@ -2,6 +2,8 @@
 import { clamp, lerp, smooth, wrapPi } from './math.js';
 /** Poses other files add: the fighting ones come from strikes.js. */
 export const more = {};
+/** How each fighter stands and runs: filled by acts.js. */
+export const own = {}, gait = {};
 /** Where each part sits in the row. Hands are held in the chest's frame, or in the ground frame as far as `reach` says. Feet are ankles in the ground frame. */
 export const I = { hip: 0, hr: 3, sp: 6, hd: 9, hl: 12, hR: 15, el: 18, er: 21, fl: 24, pl: 27, yl: 28, fr: 29, pr: 32, yr: 33, cl: 34, cr: 35, pitch: 36, roll: 37, ox: 38, oy: 39, piv: 40, rl: 41, rr: 44, reach: 47, plant: 48, reachR: 49, turn: 50, size: 51 };
 const PI = Math.PI, sin = Math.sin, cos = Math.cos, ANK = 0.085;
@@ -13,18 +15,19 @@ function curve(K, u, out) { let i = 0; while (i < K.length - 2 && u > K[i + 1][0
 const RUN = [[0, -1, 0.13, 0.95], [0.2, -1.12, 0.40, 1.55], [0.42, -0.35, 0.50, 1.35], [0.64, 0.75, 0.36, 0.45], [0.84, 1.24, 0.16, -0.22], [1, 1, 0, -0.12]], o3 = [0, 0, 0];
 
 /** Ready stance: left side forward, weight low, breathing. */
-export function ready(p, c) { base(p); const b = sin(c.time * 1.9), w = sin(c.time * 0.95); set(p, I.hip, -0.015 + w * 0.012, 0.835 + b * 0.007, -0.01); set(p, I.hr, 0.05, -0.62, 0); set(p, I.sp, 0.1 + b * 0.012, 0.16, 0); set(p, I.hd, -0.12, 0.44, 0); hands(p, [0.27 + w * 0.01, 0.04 + b * 0.012, 0.30], [0.0, -0.05 + b * 0.012, 0.25]); set(p, I.el, 0.5, -0.9, 0); set(p, I.er, -0.75, -0.7, 0); set(p, I.fl, 0.11, ANK, 0.23); p[I.yl] = 0.05; set(p, I.fr, -0.15, ANK, -0.22); p[I.yr] = -0.85; p[I.cl] = 0.55; p[I.cr] = 1.5; p[I.plant] = 1; }
+export function ready(p, c) { base(p); const b = sin(c.time * 1.9), w = sin(c.time * 0.95); set(p, I.hip, -0.015 + w * 0.012, 0.835 + b * 0.007, -0.01); set(p, I.hr, 0.05, -0.62, 0); set(p, I.sp, 0.1 + b * 0.012, 0.16, 0); set(p, I.hd, -0.12, 0.44, 0); hands(p, [0.27 + w * 0.01, 0.04 + b * 0.012, 0.30], [0.0, -0.05 + b * 0.012, 0.25]); set(p, I.el, 0.5, -0.9, 0); set(p, I.er, -0.75, -0.7, 0); set(p, I.fl, 0.11, ANK, 0.23); p[I.yl] = 0.05; set(p, I.fr, -0.15, ANK, -0.22); p[I.yr] = -0.85; p[I.cl] = 0.55; p[I.cr] = 1.5; p[I.plant] = 1; if (own[c.kind]) own[c.kind](p, c); }
 
 /** One stride cycle. The distance covered drives it, so a foot on the ground stays where it was put. */
 export function stride(p, c, o = {}) {
-  const v = Math.max(0.6, c.speed), run = smooth(2.2, 5.2, v), fast = smooth(6.4, 8.4, v), L = lengthOf(v), duty = lerp(0.56, 0.265, run), reach = L * duty / 2; base(p);
-  for (const s of [0, 1]) { const u = (c.phase + s * 0.5) % 1, k = s ? I.fr : I.fl, side = s ? -1 : 1, gap = lerp(0.085, 0.05, run); let z, y, a;
+  const v = Math.max(0.6, c.speed), run = smooth(2.2, 5.2, v), fast = smooth(6.4, 8.4, v), L = lengthOf(v), duty = lerp(0.56, 0.265, run), reach = L * duty / 2, W = gait[c.kind] || PLAIN; base(p);
+  for (const s of [0, 1]) { const u = (c.phase + s * 0.5) % 1, k = s ? I.fr : I.fl, side = s ? -1 : 1, gap = lerp(0.085, 0.05, run) + W.wide; let z, y, a;
     if (u < duty) { const w = u / duty; a = lerp(-0.12, 0, smooth(0, 0.2, w)) + smooth(0.45, 1, w) * lerp(0.7, 0.95, run); z = reach - L * u + (1 - cos(Math.max(a, 0))) * 0.1; y = ANK + sin(Math.max(a, 0)) * 0.13; } else { curve(RUN, (u - duty) / (1 - duty), o3); z = o3[0] * reach * lerp(1, 0.98, run); y = ANK + o3[1] * lerp(0.42, 1, run) * (1 + fast * 0.12); a = o3[2] * lerp(0.75, 1, run); } p[k] = side * gap; p[k + 1] = y; p[k + 2] = z - 0.03; p[k + 3] = a; }
   const a = (c.phase - duty * 0.5) * PI * 2, b = cos(a * 2), sw = cos(a + 0.35); // sw: +1 when the left leg is under the body and going back
-  set(p, I.hip, -cos(a) * -0.018, lerp(0.885, 0.875, run) - b * lerp(0.014, 0.034, run) - fast * 0.02, lerp(0, 0.05, run)); const lean = lerp(0.05, 0.22, run) + fast * 0.14, tw = sin(a + 0.25);
+  set(p, I.hip, -cos(a) * -0.018, lerp(0.885, 0.875, run) - b * lerp(0.014, 0.034, run) * W.bob - fast * 0.02, lerp(0, 0.05, run)); const lean = (lerp(0.05, 0.22, run) + fast * 0.14) * W.lean, tw = sin(a + 0.25);
   set(p, I.hr, lean * 0.55, tw * lerp(0.08, 0.17, run), cos(a) * 0.05); set(p, I.sp, lean * 0.75, -tw * lerp(0.2, 0.48, run), -cos(a) * 0.05); set(p, I.hd, -lean * 0.95, tw * lerp(0.1, 0.28, run), 0);
-  const arm = (k, s, w) => { const f = w * lerp(0.15, 0.27, run); p[k] = s * (0.2 - Math.max(0, f) * lerp(0.2, 0.32, run)); p[k + 1] = lerp(-0.27, -0.13, run) + f * lerp(0.15, 0.5, run) + (run * Math.max(0, -f) * 0.12); p[k + 2] = lerp(0.06, 0.1, run) + f * 1.05; }; arm(I.hl, 1, tw); arm(I.hR, -1, -tw); set(p, I.el, 0.42, -0.35, -1); set(p, I.er, -0.42, -0.35, -1); p[I.cl] = p[I.cr] = lerp(0.6, 1.45, run); p[I.plant] = 1; p[I.roll] = c.lean * lerp(0.4, 1, run); p[I.piv] = 0; if (o.wall) wall(p, c, o.wall);
+  const arm = (k, s, w) => { const f = w * lerp(0.15, 0.27, run); p[k] = s * (0.2 - Math.max(0, f) * lerp(0.2, 0.32, run)); p[k + 1] = lerp(-0.27, -0.13, run) + f * lerp(0.15, 0.5, run) + (run * Math.max(0, -f) * 0.12); p[k + 2] = lerp(0.06, 0.1, run) + f * 1.05; }; arm(I.hl, 1, tw); arm(I.hR, -1, -tw); set(p, I.el, 0.42, -0.35, -1); set(p, I.er, -0.42, -0.35, -1); p[I.cl] = p[I.cr] = lerp(0.6, 1.45, run); if (W.arms) W.arms(p, run, fast, tw); p[I.plant] = 1; p[I.roll] = c.lean * lerp(0.4, 1, run); p[I.piv] = 0; if (o.wall) wall(p, c, o.wall);
 }
+const PLAIN = { lean: 1, bob: 1, wide: 0 };
 export const lengthOf = v => lerp(1.25, 4.1, smooth(1.2, 6.4, v)) + Math.max(0, v - 6.4) * 0.42;
 /** Along a wall: the same stride, laid over so the feet meet the stones. side is +1 when the wall is on the left. */
 function wall(p, c, side) { p[I.roll] = side * 0.52; p[I.ox] = side * 0.02; p[I.oy] = 0.12; p[I.piv] = 0.9; p[I.plant] = 0; for (const k of [I.fl, I.fr]) { p[k] += side * 0.1; p[k + 1] += 0.06; } p[I.hd + 2] -= side * 0.28; const k = side > 0 ? I.hl : I.hR; p[k] = side * 0.4; p[k + 1] = 0.1; p[k + 2] = 0.2; p[side > 0 ? I.cl : I.cr] = 0.15; const far = side > 0 ? I.hR : I.hl; p[far] -= side * 0.14; p[far + 1] += 0.04; }

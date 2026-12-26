@@ -1,8 +1,8 @@
 {
   "name": "stormfist",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "Stormfist: an elemental arena battle game for computer and phone browsers. Static site, no build step.",
-  "scripts": { "start": "node tests/serve.mjs . 8110", "test": "node --test \"tests/*.test.mjs\"" }
+  "scripts": { "start": "node tests/online-server.mjs 8110", "test": "node --test \"tests/*.test.mjs\"" }
 }
