@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Stormfist: an elemental arena battle game that runs in your browser.">
+<meta name="theme-color" content="#1b1417"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Stormfist</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231b1417' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23e2843c' d='M18 3 7 18h7l-2 11 13-16h-8z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three-0.186.1.min.js"}}</script>
+<link rel="modulepreload" href="vendor/three-0.186.1.min.js">
+</head>
+<body>
+<canvas id="view" aria-label="The battleground"></canvas>
+
+<div id="pad" hidden>
+  <div class="stick"><i class="knob"></i></div>
+  <button class="btn" data-a="light" tabindex="-1">Attack</button><button class="btn" data-a="heavy" tabindex="-1">Heavy</button><button class="btn" data-a="block" tabindex="-1">Block</button><button class="btn" data-a="jump" tabindex="-1">Jump</button><button class="btn" data-a="dodge" tabindex="-1">Dodge</button><button class="btn" data-a="slide" tabindex="-1">Slide</button><button class="btn slot" data-a="a1" data-slot="a1" tabindex="-1"><i class="ic"></i><i class="sec"></i></button><button class="btn slot" data-a="a2" data-slot="a2" tabindex="-1"><i class="ic"></i><i class="sec"></i></button><button class="btn slot" data-a="mv" data-slot="mv" tabindex="-1"><i class="ic"></i><i class="sec"></i></button><button class="btn slot" data-a="ult" data-slot="ult" tabindex="-1"><i class="ic"></i><i class="sec"></i></button>
+</div>
+
+<div id="hud" hidden>
+  <button id="menu" aria-label="Pause"><i></i><i></i></button>
+  <ol id="tries" aria-label="Moves to try"></ol>
+  <i id="dot"></i>
+  <div id="fight"><div class="side me"><canvas class="face" width="96" height="96"></canvas><div class="top"><b></b><span class="pips"></span></div><div class="hp"><i class="grey"></i><i class="lost"></i><i class="now"></i><span class="num"></span></div><div class="chi"><i></i></div><div class="stat"></div></div><div id="clock"></div><div class="side foe"><canvas class="face" width="96" height="96"></canvas><div class="top"><b></b><span class="pips"></span></div><div class="hp"><i class="grey"></i><i class="lost"></i><i class="now"></i><span class="num"></span></div><div class="chi"><i></i></div><div class="stat"></div></div></div>
+  <div id="slots"><div class="slot" data-slot="a1"><i class="ic"></i><i class="sec"></i><i class="key"></i></div><div class="slot" data-slot="a2"><i class="ic"></i><i class="sec"></i><i class="key"></i></div><div class="slot" data-slot="mv"><i class="ic"></i><i class="sec"></i><i class="key"></i></div><div class="slot" data-slot="ult"><i class="ic"></i><i class="sec"></i><i class="key"></i></div></div>
+  <div id="float" aria-hidden="true"></div><div id="say" role="status"></div>
+</div>
+<pre id="perf" hidden></pre>
+
+<section id="title" class="screen menu" hidden>
+  <header><h1>Storm<b>fist</b></h1></header>
+  <div class="plate"><b id="lname">Kessa</b><span id="lrole">Fire</span><button id="change" class="plain">Change fighter</button></div>
+  <div class="dock">
+    <fieldset class="pick modes" id="against"><legend>Opponent</legend><label><input type="radio" name="foe" value="practice" checked><b>Practice target</b><span>Learn the moves</span></label><label><input type="radio" name="foe" value="easy"><b>Bot, easy</b><span>Slow to react</span></label><label><input type="radio" name="foe" value="normal"><b>Bot, normal</b><span>Blocks and dodges</span></label><label><input type="radio" name="foe" value="hard"><b>Bot, hard</b><span>Punishes mistakes</span></label></fieldset>
+    <button id="play" class="main huge">Fight</button>
+  </div>
+  <nav><button class="plain" data-open="options">Settings</button></nav>
+  <p class="note">Early build: two fighters, one battleground. All opponents are bots.</p>
+</section>
+
+<section id="select" class="screen menu" hidden>
+  <div class="hero"><p id="srole"></p><h2 id="sname"></h2><p id="sline"></p><dl id="stats"></dl></div>
+  <ul id="kit" aria-label="Abilities"></ul>
+  <fieldset class="tiles" id="whoami"><legend>Choose your fighter</legend><label data-el="fire"><input type="radio" name="kind" value="fire" checked><canvas width="150" height="180"></canvas><b>Kessa</b></label><label data-el="water"><input type="radio" name="kind" value="water"><canvas width="150" height="180"></canvas><b>Maren</b></label><div class="later"><b>Earth</b><span>Next stage</span></div><div class="later"><b>Air</b><span>Next stage</span></div></fieldset>
+  <div class="go"><button id="back" class="plain">Back</button><button id="lockin" class="main huge">Lock in</button></div>
+</section>
+
+<div id="versus" hidden aria-live="polite"><div class="va"><canvas width="300" height="360"></canvas><p><b></b><span></span></p></div><div class="vb"><canvas width="300" height="360"></canvas><p><b></b><span></span></p></div><strong>VS</strong></div>
+
+<section id="pause" class="screen dim" hidden>
+  <h2>Paused</h2>
+  <button id="resume" class="main">Continue</button>
+  <button id="again" class="plain">Start again</button>
+  <button class="plain" data-open="options">Settings</button>
+  <button id="leave" class="plain">Lobby</button>
+  <dl id="how"></dl>
+</section>
+
+<section id="result" class="screen dim" hidden>
+  <h2 id="outcome"></h2>
+  <p class="who" id="score"></p>
+  <button id="rematch" class="main">Rematch</button>
+  <button id="toTitle" class="plain">Lobby</button>
+</section>
+
+<section id="options" class="screen dim" hidden>
+  <h2>Settings</h2>
+  <div class="rows">
+    <label>Sound<input id="sound" type="checkbox"></label>
+    <label>Effects volume<input id="sfx" type="range" min="0" max="1" step="0.05"></label>
+    <label>Music volume<input id="music" type="range" min="0" max="1" step="0.05"></label>
+    <label>Aim help<input id="help" type="checkbox"></label>
+    <label>Damage numbers<input id="numbers" type="checkbox"></label>
+    <label>Picture quality<select id="quality"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+    <label>Look speed<input id="look" type="range" min="0.3" max="2.5" step="0.05"></label>
+    <label>Look up and down reversed<input id="invert" type="checkbox"></label>
+    <label>Less flashing and camera movement<input id="calm" type="checkbox"></label>
+    <label>Save battery (30 pictures a second)<input id="saver" type="checkbox"></label>
+    <label>Show performance numbers<input id="perfon" type="checkbox"></label>
+    <label>Show attack and body shapes (testing)<input id="shapes" type="checkbox"></label>
+    <label class="touch">Button size<input id="size" type="range" min="0.8" max="1.4" step="0.05"></label>
+    <label class="touch">Stick on the right<input id="swap" type="checkbox"></label>
+  </div>
+  <button id="arrange" class="plain touch">Move the buttons</button>
+  <div class="keys"><h3>Keys</h3><div id="binds"></div><button id="defaults" class="plain">Use the original keys</button></div>
+  <button id="done" class="main">Done</button>
+</section>
+
+<div id="edit" hidden><p>Drag the buttons where you want them.</p><button id="editdone" class="main">Done</button><button id="editreset" class="plain">Original places</button></div>
+
+<section id="load" aria-live="polite">
+  <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3a5e"/><stop offset=".55" stop-color="#b9785a"/><stop offset=".8" stop-color="#eab27c"/></linearGradient></defs><path fill="url(#s)" d="M0 0h1200v700H0z"/><circle cx="820" cy="395" r="46" fill="#ffe0ad"/><path fill="#8f6a68" d="M0 470 130 380l90 60 130-150 120 130 90-60 150 120 120-150 130 110 110-70 130 100v230H0z"/><path fill="#5e4650" d="m0 540 180-80 120 70 170-120 110 100 160-60 170 90 130-70 160 80v150H0z"/><path fill="#d9b59a" opacity=".55" d="M0 580q150-34 300-8t300-6 300 6 300-10v138H0z"/><g fill="#2a1c22"><path d="M250 700l50-62h600l50 62zM410 638v-34h380v34z"/><path d="M452 604V470h20v134zM548 604V470h16v134zM636 604V470h16v134zM728 604V470h20v134z"/><path d="M400 470q100-22 200-112 100 90 200 112l22-14q-6 28-34 32H412q-28-4-34-32zM594 366l6-34 6 34z"/><path d="M584 488h32v14q14 12 18 44h-68q4-32 18-44z"/></g></svg>
+  <h1>Storm<b>fist</b></h1><p id="step">Loading</p><div class="bar"><i id="bar"></i></div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

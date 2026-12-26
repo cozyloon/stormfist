@@ -1,0 +1,43 @@
+{
+ "note": "Metres. x is across, z is up the drawing. Each item is one half; the other half is the same item turned 180 degrees about the centre, so both sides are equal. once = sits on the centre. Start places are 18 m apart.",
+ "field": 44, "outer": 56, "starts": [[0,-9],[0,9]],
+ "arenas": [
+  {"id":"temple","name":"Mountain temple","time":"sunrise","ground":"#b9a98a","items":[
+   {"k":"wall","x":-14,"z":-3,"w":1,"d":9,"h":4,"t":"Prayer wall"},
+   {"k":"wall","x":6.5,"z":-15.5,"w":10,"d":1,"h":4,"t":"Prayer wall"},
+   {"k":"wall","x":12.5,"z":-7.5,"w":1,"d":6,"h":4,"t":"Prayer wall"},
+   {"k":"high","x":0,"z":0,"w":6,"d":5,"h":1.2,"t":"Bell platform","once":1},
+   {"k":"high","x":-17.5,"z":-17.5,"w":6,"d":6,"h":2.4,"t":"Terrace"},
+   {"k":"high","x":-6,"z":-17.5,"w":6,"d":4,"h":2.4,"t":"Terrace"},
+   {"k":"wind","x":18.5,"z":-18.5,"r":1.8,"t":"Wind column"},
+   {"k":"water","x":7,"z":-9.5,"r":2,"t":"Basin"},
+   {"k":"fire","x":-5.5,"z":-8,"r":0.6,"t":"Brazier"},
+   {"k":"fire","x":17.5,"z":-12,"r":0.6,"t":"Brazier"},
+   {"k":"rock","x":-8.5,"z":0.8,"r":1,"t":"Boulder"},
+   {"k":"rock","x":-17.5,"z":-9,"r":1.2,"t":"Boulder"}]},
+  {"id":"harbour","name":"Storm harbour","time":"night, rain","ground":"#6f6455","items":[
+   {"k":"water","x":-10,"z":0,"w":3.5,"d":22,"t":"Channel"},
+   {"k":"wall","x":-17,"z":-7,"w":1,"d":9,"h":4,"t":"Boathouse"},
+   {"k":"wall","x":5,"z":-17,"w":11,"d":2.2,"h":3.2,"t":"Boat hull"},
+   {"k":"wall","x":14.2,"z":-6,"w":1,"d":8,"h":4,"t":"Net store"},
+   {"k":"high","x":17.5,"z":-16.5,"w":6,"d":6,"h":2.2,"t":"Upper pier"},
+   {"k":"crate","x":-5,"z":-5,"w":1.8,"d":1.8,"t":"Crates","h":1.6},
+   {"k":"crate","x":4.5,"z":-11.5,"w":1.8,"d":1.8,"t":"Crates","h":1.6},
+   {"k":"net","x":0,"z":0,"r":1.5,"t":"Cargo net","once":1},
+   {"k":"fire","x":5,"z":-5,"r":0.6,"t":"Oil lamp"},
+   {"k":"fire","x":-13.5,"z":-15,"r":0.6,"t":"Oil lamp"},
+   {"k":"wind","x":-17.5,"z":5,"r":1.6,"t":"Gust gap"},
+   {"k":"rock","x":-7,"z":-17,"r":1.3,"t":"Breakwater"}]},
+  {"id":"quarry","name":"Volcanic quarry","time":"dusk","ground":"#7d5a4a","items":[
+   {"k":"high","x":-16.5,"z":-14,"w":8,"d":10,"h":2.5,"t":"Rock ledge"},
+   {"k":"wall","x":14,"z":-7,"w":1,"d":9,"h":4,"t":"Cut face"},
+   {"k":"wall","x":2.5,"z":-17.5,"w":10,"d":1,"h":4,"t":"Cut face"},
+   {"k":"wall","x":-7.5,"z":-9.5,"w":1,"d":6,"h":4,"t":"Cut face"},
+   {"k":"rock","x":-5.5,"z":-3.5,"r":1,"t":"Column"},
+   {"k":"rock","x":6.5,"z":-6,"r":1,"t":"Column"},
+   {"k":"rock","x":-13,"z":-4.5,"r":1,"t":"Column"},
+   {"k":"vent","x":-9.5,"z":1,"r":1.3,"t":"Steam vent"},
+   {"k":"lava","x":18.5,"z":-18.5,"w":5,"d":5,"t":"Lava"},
+   {"k":"water","x":-17.5,"z":-2,"r":1.7,"t":"Spring"},
+   {"k":"wind","x":12.5,"z":-17,"r":1.4,"t":"Updraught"}]}
+ ]}

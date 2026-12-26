@@ -1,0 +1,25 @@
+// The view over the shoulder. It never passes through stone: it is pulled in at once, and let out gently.
+import { cast } from './rules/arena.js';
+import { clamp, damp, lerp, wrapPi } from './math.js';
+export function makeCamera(cam, A) {
+  let menu = null, zoom = 0, nudge = 0, yaw = 0, pitch = 0.16, dist = 4.6, fy = 1.4, fx = 0, fz = 0, side = 0.36, fov = 0, roll = 0, shake = 0, idle = 0, first = true, t = 0; const D = [0, 0, 0];
+  const ray = (x, y, z, a, b, c, len, pad) => { const l = Math.hypot(a, b, c) || 1; return cast(A, x, y, z, a / l, b / l, c / l, len, pad); };
+  return {
+    get yaw() { return yaw; }, get pitch() { return pitch; }, get dist() { return dist; }, set(y, p = 0.16) { yaw = y; pitch = p; first = true; }, kick(v) { shake = Math.min(1, shake + v); },
+    /** v: where the fighter is drawn. s: the rules' state. look: how far to turn. drift: how strongly walking sideways turns the view, for thumbs. */
+    update(v, s, look, dt, { calm = false, drift = 0, stick = 0, foe = null } = {}) {
+      t += dt; if (foe) { const x = foe.x - v.x, z = foe.z - v.z, l = Math.hypot(x, z); if (l > 0.7) { nudge = clamp(nudge - look.x, -0.7, 0.7) * Math.exp(-1.2 * dt); yaw += wrapPi(Math.atan2(x, z) + nudge - yaw) * (1 - Math.exp(-(l < 2 ? 5 : 9) * dt)); } pitch = damp(pitch, clamp(0.17 - (foe.y - v.y) * 0.06 + (l < 2.5 ? 0.06 : 0), 0, 0.5), 2.2, dt); look = { x: 0, y: look.y }; stick = 0; } else nudge = 0; yaw -= look.x; pitch = clamp(pitch + look.y, -0.62, 1.2); idle = look.x || look.y ? 0 : idle + dt; if (idle > 0.35) yaw -= stick * drift * 0.95 * dt * clamp((idle - 0.35) * 2);
+      const tall = cam.aspect < 1, low = s.mode === 'slide' ? 0.95 : 1.42; if (first) { fx = v.x; fy = v.y + low; fz = v.z; dist = 4.6; } fx = damp(fx, v.x, 26, dt); fz = damp(fz, v.z, 26, dt); const gy = v.y + low; fy = damp(fy, gy, Math.abs(gy - fy) > 1.2 ? 16 : 9, dt); fy = clamp(fy, v.y + 0.7, v.y + 1.9);
+      const S = Math.sin(yaw), C = Math.cos(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), pad = 0.24, want = tall ? (foe ? 0.42 : 0.12) : foe ? 1.05 : 0.36, near = 1.25, rt = ray(fx, fy, fz, -C, 0, S, want + near, pad), lt = ray(fx, fy, fz, C, 0, -S, want + near, pad); // keep clear of a wall beside the fighter, or the view behind gets squeezed flat
+      const goal = rt < want + near ? Math.max(rt - near, -(lt - 0.05)) : lt < near - want ? Math.min(near - lt, rt - 0.05) : want; side = clamp(damp(side, goal, 11, dt), -Math.max(0, lt - 0.05), Math.max(0, rt - 0.05)); if (s.mode === 'wall') { const ax = -s.wz * s.wd, az = s.wx * s.wd, tx = ax + s.wx * -0.12, tz = az + s.wz * -0.12, turn = Math.atan2(tx * C - tz * S, tx * S + tz * C); if (Math.abs(turn) < 1.3) yaw += turn * (1 - Math.exp(-2.6 * dt)); } const px = fx - C * side, pz = fz + S * side;
+      const back = (tall ? 5.1 : 4.6) + clamp((Math.hypot(s.vx, s.vz) - 6.5) * 0.12, 0, 0.5), room = ray(px, fy, pz, -S * cp, sp, -C * cp, back, pad); dist = room < dist ? room : damp(dist, room, 3.6, dt); if (first) dist = room;
+      let x = px - S * cp * dist, y = fy + sp * dist, z = pz - C * cp * dist; const out = clamp(Math.max(Math.abs(x), Math.abs(z)) - A.half + 0.5); y = Math.max(y, lerp(0.22, 1.5, out)); // look over the low wall, not through it
+      const k = calm ? 0 : shake * shake * 0.10; x += Math.sin(t * 61) * k; y += Math.sin(t * 73 + 1) * k; shake = Math.max(0, shake - dt * 3.2); D[0] = S * cp; D[1] = -sp; D[2] = C * cp; cam.position.set(x, y, z); cam.lookAt(x + D[0], y + D[1], z + D[2]);
+      const lean = calm || s.mode !== 'wall' ? 0 : (s.fz * -s.wx - s.fx * -s.wz > 0 ? 1 : -1) * 0.055; roll = damp(roll, lean, 7, dt); if (Math.abs(roll) > 1e-4) cam.rotateZ(-roll); const f = calm ? 0 : clamp((Math.hypot(s.vx, s.vz) - 6.4) / 4) * 6; fov = damp(fov, f, 6, dt); zoom = damp(zoom, foe ? clamp((Math.hypot(foe.x - v.x, foe.z - v.z) - 4) / 12) * 11 : 0, 2.5, dt); const base = (tall ? 72 : 60) - zoom; if (Math.abs(cam.fov - base - fov) > 0.02) { cam.fov = base + fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); first = false;
+    },
+    /** In front of a fighter who is standing still. shot: how far, how high, and how far to one side they stand on the screen. */
+    portrait(x, z, dir, shot, dt, t) { const k = menu ? 1 - Math.exp(-5.5 * dt) : 1; menu = menu || { d: shot.d, h: shot.h, s: shot.s, l: shot.l, f: shot.f }; for (const q in menu) menu[q] += (shot[q] - menu[q]) * k; const sway = Math.sin(t * 0.35) * 0.05, a = dir + 0.30 + sway, S = Math.sin(a), C = Math.cos(a), rx = C * menu.s, rz = -S * menu.s; cam.position.set(x + S * menu.d + rx, menu.h, z + C * menu.d + rz); cam.lookAt(x + rx, menu.l + Math.sin(t * 0.5) * 0.008, z + rz); if (Math.abs(cam.fov - menu.f) > 0.01) { cam.fov = menu.f; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); first = true; }, leaveMenu() { menu = null; },
+    /** Slow circle for the title screen. */
+    orbit(time) { const a = time * 0.05 + 2.5; cam.position.set(Math.sin(a) * 13, 4.8 + Math.sin(time * 0.11) * 0.7, Math.cos(a) * 13); cam.lookAt(0, 2.6, 0); if (cam.fov !== 55) { cam.fov = 55; cam.updateProjectionMatrix(); } cam.updateMatrixWorld(); first = true; },
+  };
+}
