@@ -50,3 +50,7 @@ for (const [kind, store] of [['memory', memoryStore], ['sql', sql]]) test(`${kin
   await R.country(S(1), 'LK'); await R.country(S(2), '<x>'); let b = await R.board(S(1), 1); assert.deepEqual([b.list.map(r => r.country), b.me.country], [['LK', ''], 'LK']); assert.ok(!('skill' in b.list[0])); assert.ok(await R.skill(S(1), 1) > 1040 && await R.skill(S(2), 1) < 960 && await R.skill(S(1), 2) === 1000 && await R.skill('x', 1) === 1000);
   const a = await R.signin('k'.repeat(40), S(1), 'Ann'); assert.equal(a.country, 'LK'); await R.country(a.id, ''); assert.equal((await R.board(a.id, 1)).me.country, '');
 });
+for (const [kind, store] of [['memory', memoryStore], ['sql', sql]]) test(`${kind}: how many are online`, async () => {
+  let t = 1e12; const R = makeRanks({ db: store(), now: () => t }); assert.deepEqual(await R.online(S(1), false), { online: 1, seeking: 0 }); await R.online(S(1), true); assert.deepEqual(await R.online(S(2), true), { online: 2, seeking: 2 }, 'a page counts once'); assert.deepEqual(await R.online('x', true), { online: 2, seeking: 2 });
+  assert.deepEqual(await R.online(S(2), false, 1), { online: 1, seeking: 1 }, 'gone at once'); t += 201e3; assert.deepEqual(await R.online(S(3)), { online: 1, seeking: 0 }, 'silent ones are forgotten');
+});

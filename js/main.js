@@ -19,7 +19,7 @@ import { flair } from './acts.js';
 import { DT, EV } from './rules/move.js';
 import { thaw, NONE } from './rules/wire.js';
 import { makeRollback } from './rollback.js';
-import { makeNet, askBoard, askProfile, askAccount } from './net.js';
+import { makeNet, askBoard, askProfile, askAccount, askOnline, sayGone } from './net.js';
 import { makeTeam } from './team.js';
 
 const $ = id => document.getElementById(id), args = new URLSearchParams(location.search), canvas = $('view'), NAME = { fire: 'Kessa', water: 'Maren', earth: 'Tor', air: 'Ilo' }, KINDS = Object.keys(NAME), SWING = { fire: 'swingFire', water: 'swingWater', earth: 'swingEarth', air: 'swingAir' }, BACK = { fire: '#a8461a', water: '#1b6e8a', earth: '#55702a', air: '#7c68b4' };
@@ -118,8 +118,9 @@ async function start() {
   function control() { const i = input.read(view.yaw), a = M.f[me], o = target(); sx = i.sx || 0; i.ax = Math.sin(view.yaw); i.az = Math.cos(view.yaw); if (locked && o.st !== 'ko') { const x = o.m.x - a.m.x, z = o.m.z - a.m.z, l = Math.hypot(x, z); if (l > 0.3) { i.ax = x / l; i.az = z / l; } } i.help = settings.help ? (input.kind === 'keys' ? 0.966 : 0.866) : 2; return i; }
 
   // --- online ---
+  let hereT = 0, hereS = 0; // see here()
   const net = makeNet(D, () => ({ name: settings.name, dev: input.kind, id: myId }), {
-    state(s) { if (s === 'idle' || s === 'joining') ui.seeking(null); if (s === 'queue') ui.seeking(0); }, buttons(w, t, list) { if (live && live.R) live.R.confirm(w, t, list); },
+    state(s) { clearTimeout(hereS); hereS = setTimeout(here, 300); if (s === 'idle' || s === 'joining') ui.seeking(null); if (s === 'queue') ui.seeking(0); }, buttons(w, t, list) { if (live && live.R) live.R.confirm(w, t, list); },
     lost(on) { if (mode !== 'play' && mode !== 'pause') { ui.news(on ? 'Connection lost. Trying again.' : ''); return; } live.cut = on; },
     room(V) {
       const mine = V.seats[V.you]; if (V.phase === 'room') { if (V.kind === 'random') { if (mode === 'play') hud.say('Match found', '', 1.6); ui.found(); if (party) team.playing(true); sound.play('ultReady', null, 0.7); return; } if (mode === 'result') { result(V); return; } live = null; if (mode !== 'room') { if (mode !== 'title') { go('title'); lobby(); } go('room'); } ui.room(V); return; }
@@ -140,13 +141,13 @@ async function start() {
   const stopSearch = () => { const was = party; party = null; net.leave(); ui.seeking(null); if (was && team.on) team.ready(false); };
   /** Signing in and out, and the name. Whoever is looking for a match or in a team leaves it first, because the player changes. */
   const account = {
-    async signin(token) { const r = await askAccount('signin', { token, id: myId, name: settings.name }); if (!r.id) throw new Error(r.why || 'no'); alone(); become(r.id); Object.assign(settings, { name: r.name, country: r.country || settings.country, signed: true, entered: true }); save(); ui.named(); standing(); return r; },
+    async signin(token) { const r = await askAccount('signin', { token, id: myId, name: settings.name }); if (!r.id) throw new Error(r.why || 'no'); alone(); sayGone(myId); become(r.id); here(); Object.assign(settings, { name: r.name, country: r.country || settings.country, signed: true, entered: true }); save(); ui.named(); standing(); return r; },
     async signout() { await askAccount('signout', { id: myId }).catch(() => {}); anew(); }, async forget() { const r = await askAccount('forget', { id: myId }); if (!r.ok) throw new Error('no'); anew(); },
     fly(c) { settings.country = c; save(); askAccount('country', { id: myId, country: c }).catch(() => {}); },
     guest() { settings.entered = true; save(); }, rename() { askAccount('name', { id: myId, name: settings.name }).catch(() => {}); },
   };
   function alone() { if (net.state !== 'idle') stopSearch(); if (team.on) team.leave(); }
-  function anew() { alone(); become(secret()); Object.assign(settings, { name: guestName(), country: '', signed: false, entered: false }); save(); ui.named(); standing(); go('title'); if (GOOGLE || args.has('menu')) ui.entry(); }
+  function anew() { alone(); sayGone(myId); become(secret()); here(); Object.assign(settings, { name: guestName(), country: '', signed: false, entered: false }); save(); ui.named(); standing(); go('title'); if (GOOGLE || args.has('menu')) ui.entry(); }
   const team = makeTeam(D, () => ({ name: settings.name, dev: input.kind, id: myId }), () => kind, {
     change: () => ui.team(team), search(p, ranked) { party = p; const front = first; first = false; if (net.state !== 'idle') net.leave(); party = p; search({ party: p, front, ranked }); },
     /** The teammate stopped, left or lost the line. */ stop() { if (party && net.state === 'queue') { party = null; net.leave(); ui.seeking(null); ui.news('Your teammate stopped the search.'); } },
@@ -158,6 +159,10 @@ async function start() {
   function result(V) { live && (live.V = V); const mine = V.seats[V.you]; ui.online(true, V.kind === 'custom'); if (V.ranked) { ui.rematch('', false); return; } if (V.side > 1) { const L = V.seats.filter((s, i) => i !== V.you), all = L.every(Boolean), yes = L.filter(s => s && s.again && !s.bot), left = L.filter(s => s && !s.again).map(s => s.name); ui.rematch(!all ? 'Not everybody is here any more.' : mine.again ? `Waiting for ${left.join(', ')}.` : yes.length ? `${yes.map(s => s.name).join(', ')} ${yes.length > 1 ? 'want' : 'wants'} a rematch.` : '', V.phase === 'done' && all && !mine.again); return; } const o = V.seats[1 - V.you]; if (V.kind === 'custom') { ui.rematch(o && o.again && !mine.again ? `${o.name} wants a rematch.` : mine && mine.again ? `Waiting for ${o ? o.name : 'the other player'}.` : o ? '' : 'The other player left the room.', V.phase === 'done' && !!o && !mine.again); } else ui.rematch(!o ? 'The other player left.' : mine.again ? `Waiting for ${o.name}.` : o.again ? `${o.name} wants a rematch.` : '', !!o && !mine.again); }
   function clock() { lockedIn = !!(live && live.stage === 'pick' && live.V.seats[live.V.you].locked); if (!live || live.stage !== 'pick') return; const V = live.V, L = V.seats.filter((s, i) => i % 2 !== V.you % 2), o = V.side > 1 && V.seats[(V.you + 2) % 4]; ui.choosing(Math.max(0, Math.ceil((live.until - net.now()) / 1000)), V.seats[V.you].locked, L.filter(s => s && s.locked).length, L.length); ui.taken(o && o.locked && !V.seats[V.you].locked ? o.kind : null); ui.mate(o ? { name: o.name, kind: o.kind || o.eye, locked: o.locked, face: face[o.kind || o.eye] } : null); }
   /** The player's own rank and points, for the corner of the menu. */
+  /** Tells the server that somebody is here, and shows how many are. A hidden page counts as gone. */
+  let hereN = 0; const seeks = () => net.state === 'queue';
+  function here() { clearTimeout(hereT); if (document.hidden) return; const n = ++hereN; hereT = setTimeout(here, 90e3); askOnline(myId, seeks()).then(r => { if (n === hereN) ui.crowd(r, seeks()); }).catch(() => { if (n === hereN) ui.crowd(null); }); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(hereT); hereN++; sayGone(myId); } else here(); }); addEventListener('pagehide', () => sayGone(myId));
   function standing() { Promise.all([1, 2].map(n => askBoard(myId, n))).then(L => { const a = L[0].me; ui.standing(L.map(b => b.me)); if (!a) return; if (a.country && settings.signed) { settings.country = a.country; save(); } else if (settings.country && a.country !== settings.country && (a.all || settings.signed)) askAccount('country', { id: myId, country: settings.country }).catch(() => {}); }).catch(() => {}); }
   /** a and b: the fighters of each side. build: what has to be made ready behind this picture. */
   function versus(a, b, build) { mode = 'versus'; if (build) setTimeout(build, 450); ui.choosing(null); ui.screen('versus'); view.leaveMenu(); ui.versus(a, b); vsT = live ? 60 : 1.9; sound.song('fight'); sound.play('swingBig', null, 0.6); sound.play('gong', null, 0.45); if (input.kind === 'keys') input.lock(); }
@@ -207,7 +212,7 @@ async function start() {
     return { quality: stage.q.name, pixels: stage.size.join('x'), realFps: f(1000 / avg(real)), slow1: f(1000 / pick(real, 0.99)), eachMs: f(avg(each)), each99: f(pick(each, 0.99)), couldRun: f(1000 / avg(each)), calls: Math.max(...calls), tris: Math.max(...tris), textures: stage.renderer.info.memory.textures, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null };
   }
 
-  ui.progress(0.9, 'Warming up'); await new Promise(r => setTimeout(r, 0)); reset(); view.orbit(0); for (const k of KINDS) body[k].show(true); M.f.forEach((f, i) => men[i].update(f.m, f.m, 0, DT, f, D.fighters[f.kind].moves)); fx.dust(0, -5, 0, 1); fx.update(DT); cfx.all(true); await stage.warm(); cfx.all(false); portraits(); await ui.rehearse(KINDS.map(k => ({ ...card(k), tag: 'Bot, normal' }))); lobby(); stage.render(); ui.progress(1, 'Ready'); go('title'); requestAnimationFrame(t => { last = t; loop(t); }); ui.ready(); standing(); setTimeout(() => sound.build(), 300);
+  ui.progress(0.9, 'Warming up'); await new Promise(r => setTimeout(r, 0)); reset(); view.orbit(0); for (const k of KINDS) body[k].show(true); M.f.forEach((f, i) => men[i].update(f.m, f.m, 0, DT, f, D.fighters[f.kind].moves)); fx.dust(0, -5, 0, 1); fx.update(DT); cfx.all(true); await stage.warm(); cfx.all(false); portraits(); await ui.rehearse(KINDS.map(k => ({ ...card(k), tag: 'Bot, normal' }))); lobby(); stage.render(); ui.progress(1, 'Ready'); go('title'); requestAnimationFrame(t => { last = t; loop(t); }); ui.ready(); standing(); here(); setTimeout(() => sound.build(), 300);
   const asked = (args.get('team') || '').toUpperCase(), clean = () => history.replaceState(null, '', location.pathname + (args.has('test') ? '?test' : '')); if (/^[2-9A-Z]{6}$/.test(asked)) { clean(); ui.show('team'); team.join(asked); } else if (team.back()) ui.show('team');
   const invited = (args.get('room') || '').toUpperCase(); const back = net.back(); if (!back && /^[2-9A-Z]{6}$/.test(invited)) { clean(); net.join(invited); } else if (!back && !team.on && !asked && !settings.entered && (GOOGLE || args.has('menu'))) ui.entry();
   if (args.has('test')) window.sf = { net, team, stage, get party() { return party; }, set others(v) { others = v; }, target, get names() { return names; }, get live() { return live; }, get me() { return me; }, at,  get M() { return M; }, get men() { return men; }, set foe(v) { foe = v; }, set kind(v) { kind = v; }, set rival(v) { rival = v; }, get rival() { return rival; }, get mode() { return mode; }, get locked() { return locked; }, set locked(v) { setLock(v); }, A, view, fx, input, sound, hud, go, frame, reset }; if (args.has('bench')) { await new Promise(r => setTimeout(r, 1200)); const R = await bench(); window.sfBench = R; ui.perf(true); ui.hold(Object.entries(R).map(([k, x]) => `${k} ${x}`).join('\n')); go('pause'); }

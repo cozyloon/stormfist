@@ -45,6 +45,7 @@ export class Ranks extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.ranks = makeRanks({ db: sqlStore(ctx.storage.sql), now }); }
   report(m) { return this.ranks.report(m); }
   gate(id, mode) { return this.ranks.gate(id, mode); }
+  online(id, seeks, gone) { return this.ranks.online(id, seeks, gone); }
   skill(id, mode) { return this.ranks.skill(id, mode); }
   country(id, c) { return this.ranks.country(id, c); }
   profile(id) { return this.ranks.profile(id); }

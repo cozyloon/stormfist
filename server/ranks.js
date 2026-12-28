@@ -4,7 +4,7 @@ import { tidyCountry } from '../js/flags.js';
 import { rankOf, PLACE, OPEN, LEGEND } from '../js/ranks.js';
 const NONAME = /^Guest( \d+)?$/; // a name nobody chose
 const random = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
-const HOUR = 3600e3, SECRET = /^[0-9a-f]{32}$/, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const HERE = 200e3 /* a page that was silent for this long is gone */, HOUR = 3600e3, SECRET = /^[0-9a-f]{32}$/, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Players are known by a fingerprint of the secret in their browser. The secret itself is never stored or shown. */
 export async function idOf(secret) { if (typeof secret !== 'string' || !SECRET.test(secret)) return ''; const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('stormfist' + secret))); return Array.from(h.slice(0, 16), b => b.toString(16).padStart(2, '0')).join(''); }
 const fresh = (id, mode, name) => ({ id, mode, name, points: 0, wins: 0, games: 0, streak: 0, best: 0, skill: 1000, rp: -1, ranked: 0, rankwins: 0, guard: 0, leaves: 0, leftat: 0, until: 0 });
@@ -44,6 +44,8 @@ export function makeRanks({ db, now }) {
     async gate(secret, mode) {
       const id = await who(secret); if (!id) return { why: 'rankid' }; const a = read(id, 1), b = read(id, 2), r = mode === 2 ? b : a, games = a.games + b.games, until = Math.max(a.until, b.until), k = name(r); if (until > now()) return { why: 'ranklater', n: Math.ceil((until - now()) / 60e3) }; if (games < OPEN) return { why: 'ranksoon', n: OPEN - games }; return { tier: k.tier, rank: k.name };
     },
+    /** Who has the game open. Pages say so every minute and a half, and when they close. Returns how many there are, and how many of them look for a match. */
+    async online(secret, seeks, gone) { const h = await idOf(secret), t = now(); if (h) db.seen(h, gone ? 0 : t, seeks ? 1 : 0); return db.here(t - HERE); },
     /** How good a player is, for pairing. It is never shown. */
     async skill(secret, mode) { const id = await who(secret); return id ? read(id, mode).skill : 1000; },
     /** The flag on the leaderboard. Kept only for those who have played or signed in. */
@@ -71,8 +73,9 @@ export function makeRanks({ db, now }) {
 const KEEP = 20, SEATS = 10 /* browsers that can be signed in to one account */, COLS = Object.keys(fresh('', 1, ''));
 /** The table in a Durable Object. sql: ctx.storage.sql */
 export function sqlStore(sql) {
-  sql.exec(`CREATE TABLE IF NOT EXISTS players (${COLS.map(c => `${c} ${c === 'id' || c === 'name' ? 'TEXT' : 'INTEGER'} NOT NULL`).join(', ')}, PRIMARY KEY (id, mode))`); sql.exec('CREATE INDEX IF NOT EXISTS by_points ON players (mode, points DESC)'); sql.exec('CREATE TABLE IF NOT EXISTS matches (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL)'); sql.exec('CREATE INDEX IF NOT EXISTS by_player ON matches (id, n DESC)'); sql.exec('CREATE TABLE IF NOT EXISTS accounts (key TEXT PRIMARY KEY, id TEXT NOT NULL, name TEXT NOT NULL)'); sql.exec('CREATE TABLE IF NOT EXISTS flags (id TEXT PRIMARY KEY, country TEXT NOT NULL)'); sql.exec('CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, id TEXT NOT NULL, at INTEGER NOT NULL)'); const all = (q, ...v) => sql.exec(q, ...v).toArray();
+  sql.exec(`CREATE TABLE IF NOT EXISTS players (${COLS.map(c => `${c} ${c === 'id' || c === 'name' ? 'TEXT' : 'INTEGER'} NOT NULL`).join(', ')}, PRIMARY KEY (id, mode))`); sql.exec('CREATE INDEX IF NOT EXISTS by_points ON players (mode, points DESC)'); sql.exec('CREATE TABLE IF NOT EXISTS matches (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL)'); sql.exec('CREATE INDEX IF NOT EXISTS by_player ON matches (id, n DESC)'); sql.exec('CREATE TABLE IF NOT EXISTS accounts (key TEXT PRIMARY KEY, id TEXT NOT NULL, name TEXT NOT NULL)'); sql.exec('CREATE TABLE IF NOT EXISTS flags (id TEXT PRIMARY KEY, country TEXT NOT NULL)'); sql.exec('CREATE TABLE IF NOT EXISTS seen (h TEXT PRIMARY KEY, at INTEGER NOT NULL, seeks INTEGER NOT NULL) WITHOUT ROWID'); sql.exec('CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, id TEXT NOT NULL, at INTEGER NOT NULL)'); const all = (q, ...v) => sql.exec(q, ...v).toArray();
   return {
+    seen(h, at, seeks) { if (at) sql.exec('INSERT OR REPLACE INTO seen (h, at, seeks) VALUES (?, ?, ?)', h, at, seeks); else sql.exec('DELETE FROM seen WHERE h = ?', h); }, here(since) { sql.exec('DELETE FROM seen WHERE at < ?', since); const r = all('SELECT COUNT(*) AS n, COALESCE(SUM(seeks), 0) AS s FROM seen')[0]; return { online: r.n, seeking: r.s }; },
     flag: id => (all('SELECT country FROM flags WHERE id = ?', id)[0] || {}).country || '', fly(id, c) { if (c) sql.exec('INSERT OR REPLACE INTO flags (id, country) VALUES (?, ?)', id, c); else sql.exec('DELETE FROM flags WHERE id = ?', id); },
     session: h => (all('SELECT id FROM sessions WHERE h = ?', h)[0] || {}).id || '', account: key => all('SELECT id, name FROM accounts WHERE key = ?', key)[0] || null, save(key, id, name) { sql.exec('INSERT INTO accounts (key, id, name) VALUES (?, ?, ?)', key, id, name); },
     enter(h, id, at) { sql.exec('INSERT INTO sessions (h, id, at) VALUES (?, ?, ?)', h, id, at); sql.exec('DELETE FROM sessions WHERE id = ? AND h NOT IN (SELECT h FROM sessions WHERE id = ? ORDER BY at DESC, rowid DESC LIMIT ?)', id, id, SEATS); }, leave(h) { sql.exec('DELETE FROM sessions WHERE h = ?', h); },
@@ -88,8 +91,9 @@ export function sqlStore(sql) {
 }
 /** The same in memory, for tests and for playing on this computer. */
 export function memoryStore() {
-  const M = new Map(), H = new Map(), A = new Map(), S = new Map(), F = new Map(), of = mode => [...M.values()].filter(r => r.mode === mode).sort((a, b) => b.points - a.points || b.wins - a.wins || (a.id < b.id ? -1 : 1));
+  const M = new Map(), H = new Map(), A = new Map(), S = new Map(), F = new Map(), O = new Map(), of = mode => [...M.values()].filter(r => r.mode === mode).sort((a, b) => b.points - a.points || b.wins - a.wins || (a.id < b.id ? -1 : 1));
   return { log(id, at, m) { H.set(id, [{ at, ...m }, ...(H.get(id) || [])].slice(0, KEEP)); }, history: id => [...H.get(id) || []].sort((a, b) => b.at - a.at).slice(0, KEEP),
+    seen(h, at, seeks) { if (at) O.set(h, { at, seeks }); else O.delete(h); }, here(since) { for (const [h, o] of O) if (o.at < since) O.delete(h); return { online: O.size, seeking: [...O.values()].reduce((a, o) => a + o.seeks, 0) }; },
     flag: id => F.get(id) || '', fly(id, c) { if (c) F.set(id, c); else F.delete(id); },
     session: h => (S.has(h) ? S.get(h) : ''), account: key => A.get(key) || null, save(key, id, name) { A.set(key, { id, name }); }, enter(h, id) { S.set(h, id); const mine = [...S].filter(x => x[1] === id); if (mine.length > SEATS) S.delete(mine[0][0]); }, leave(h) { S.delete(h); },
     call(id, name) { for (const a of A.values()) if (a.id === id) a.name = name; for (const r of M.values()) if (r.id === id) r.name = name; }, give(from, to) { if (H.has(from)) { H.set(to, [...H.get(from), ...(H.get(to) || [])]); H.delete(from); } }, drop(id) { M.delete(id + 1); M.delete(id + 2); },

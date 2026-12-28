@@ -7,6 +7,9 @@ const store = (KEEP, long) => ({ recall() { try { const s = JSON.parse(sessionSt
 /** Points and ranks. id: the secret that says who this player is. */
 const ask = (path, m) => fetch((SERVER || '') + path, { method: 'POST', body: JSON.stringify(m) }).then(r => (r.ok ? r.json() : Promise.reject(new Error('no answer'))));
 export const askProfile = id => ask('/api/profile', { id });
+/** Says that this page is open, and hears how many others are. */
+export const askOnline = (id, seeks) => ask('/api/online', { id, seeks });
+export const sayGone = id => { try { navigator.sendBeacon((SERVER || '') + '/api/online', JSON.stringify({ id, gone: 1 })); } catch { /* it is noticed a little later */ } };
 /** what: signin, signout, name or forget. */
 export const askAccount = (what, m) => ask('/api/' + what, m);
 export const askBoard = (id, mode) => ask('/api/board', { id, mode });
