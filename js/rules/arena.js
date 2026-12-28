@@ -15,8 +15,10 @@ export function makeArena(data, id, side = 1) {
       if (i.h < 1.5) for (const s of [1, -1]) for (const [n, h] of [[0, i.h * 2 / 3], [1, i.h / 3]]) box(i.x, i.z + s * (i.d / 2 + 0.25 + n * 0.5), 2.6, 0.5, 0, h, 'stair'); // two steps up, facing each side
     } else if (i.k === 'rock') post(i.x, i.z, i.r, 0, i.h || 1.1, i.k);
     else if (i.k === 'fire') post(i.x, i.z, i.r, 0, 1, i.k);
-    if (i.k === 'wind' || i.k === 'water') A.zones.push(i.r ? { k: i.k, x: i.x, z: i.z, r: i.r } : { k: i.k, x0: i.x - i.w / 2, x1: i.x + i.w / 2, z0: i.z - i.d / 2, z1: i.z + i.d / 2 });
+    else if (i.k === 'net') post(i.x, i.z, i.r, 0, 1, i.k);
+    const zone = i.k === 'vent' ? 'wind' : i.k; if (zone === 'wind' || zone === 'water' || zone === 'lava') A.zones.push(i.r ? { k: zone, x: i.x, z: i.z, r: i.r } : { k: zone, x0: i.x - i.w / 2, x1: i.x + i.w / 2, z0: i.z - i.d / 2, z1: i.z + i.d / 2 });
   }
+  A.hot = A.zones.some(o => o.k === 'lava');
   if (id === 'temple') { for (const x of [-2.6, 2.6]) for (const z of [-2.1, 2.1]) post(x, z, 0.24, 1.2, 6.9, 'pillar'); post(0, 0, 0.75, 4.7, 6.2, 'bell'); box(0, 0, 7.4, 6.4, 6.9, 7.6, 'roof'); }
   return A;
 }

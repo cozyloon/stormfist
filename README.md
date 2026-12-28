@@ -37,3 +37,12 @@ The game and its match server run on Cloudflare Workers. `wrangler.jsonc` holds 
 - `js/falls.js` holds falling, knockouts and getting up. `js/acts.js` holds each fighter's stance, run, round opening and victory.
 - `data/battlegrounds.json` holds the three layouts.
 - `js/body.js` and `js/pose.js` make the fighter and its movement. `js/temple.js` makes the temple.
+
+## Points, ranks and the leaderboard
+
+Only matches from Find match count. The server decides the points, and stores them in the Durable Object `Ranks` (`server/ranks.js`). It needs no setup: publishing creates it.
+
+- Points: 20 for a win and 5 for a loss, or 30 and 8 in ranked. Leaving gives 0. 1v1 and 2v2 are separate.
+- Ranked opens after 5 finished matches. The next 5 ranked matches decide the first rank.
+- A player is a random key kept in the browser, and the server keeps only its fingerprint. Clearing the browser's data starts a new player.
+- `ARENA=harbour node tests/online-server.mjs 8110` starts a local server that always picks one battleground (`temple`, `harbour` or `quarry`).

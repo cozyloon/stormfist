@@ -6,8 +6,8 @@ const hand = d => (d === 'touch' ? 'touch' : d === 'pad' ? 'pad' : 'keys'), sort
 export function makeQueue({ version, now, code, token, on }) {
   const wait = new Map();
   /** Those who search together are one unit, and only once all of them are here. */
-  function units(mode) {
-    const by = new Map(); for (const [id, p] of wait) { if (p.mode !== mode) continue; const k = p.party || id; if (!by.has(k)) by.set(k, { ids: [], front: 0, since: Infinity, party: !!p.party }); const u = by.get(k); u.ids.push(id); u.front = Math.max(u.front, p.front); u.since = Math.min(u.since, p.since); }
+  function units(mode, ranked) {
+    const by = new Map(); for (const [id, p] of wait) { if (p.mode !== mode || p.ranked !== ranked) continue; const k = p.party || id; if (!by.has(k)) by.set(k, { ids: [], front: 0, since: Infinity, party: !!p.party }); const u = by.get(k); u.ids.push(id); u.front = Math.max(u.front, p.front); u.since = Math.min(u.since, p.since); }
     return [...by.values()].filter(u => u.ids.length === (u.party ? 2 : 1)).sort((a, b) => b.front - a.front || a.since - b.since);
   }
   /** "Same kind of device only" counts between strangers. Teammates chose each other. */
@@ -20,18 +20,18 @@ export function makeQueue({ version, now, code, token, on }) {
   /** Who gets which seat: 0 and 2 against 1 and 3. A team stays together; strangers are dealt out in turn. */
   function seats(got, places) { if (places === 2) return got.map(u => u.ids[0]); const two = got.filter(u => u.ids.length === 2), one = got.filter(u => u.ids.length === 1).map(u => u.ids[0]), A = two[0] ? two[0].ids : [one[0], one[3]], B = two[1] ? two[1].ids : two[0] ? [one[0], one[1]] : [one[1], one[2]]; return [A[0], B[0], A[1], B[1]]; }
   async function pair() {
-    for (const mode of [1, 2]) for (;;) {
-      const got = choose(units(mode), mode * 2); if (!got) break; const S = seats(got, mode * 2), P = S.map(id => wait.get(id)); S.forEach(id => wait.delete(id)); const c = code(), T = S.map(() => token());
-      try { await on.room(c, T); } catch { S.forEach((id, i) => wait.set(id, P[i])); return; }
+    for (const [mode, ranked] of [[1, false], [2, false], [1, true], [2, true]]) for (;;) {
+      const got = choose(units(mode, ranked), mode * 2); if (!got) break; const S = seats(got, mode * 2), P = S.map(id => wait.get(id)); S.forEach(id => wait.delete(id)); const c = code(), T = S.map(() => token());
+      try { await on.room(c, T, { ids: P.map(p => p.id), ranked, ranks: P.map(p => p.rank) }); } catch { S.forEach((id, i) => wait.set(id, P[i])); return; }
       S.forEach((id, i) => { on.send(id, { t: 'found', code: c, token: T[i], name: P[i ^ 1].name }); on.shut(id, 'found'); });
     }
   }
   return {
     get size() { return wait.size; }, wait,
     /** Returns null, or a reason why not. */
-    join(id, m) {
-      if (m.v !== version) return 'old'; const mode = m.mode === 2 ? 2 : 1, party = mode === 2 && typeof m.party === 'string' && /^[0-9a-f]{32}$/.test(m.party) ? m.party : ''; if (party && [...wait.values()].filter(p => p.party === party).length > 1) return 'none';
-      wait.set(id, { name: cleanName(m.name), dev: hand(m.dev), since: now(), front: m.front ? 1 : 0, mode, party, same: !!m.same }); on.send(id, { t: 'waiting' }); return null;
+    join(id, m, rank = null) {
+      if (m.v !== version) return 'old'; const mode = m.mode === 2 ? 2 : 1, party = mode === 2 && typeof m.party === 'string' && /^[0-9a-f]{32}$/.test(m.party) ? m.party : ''; if (party && [...wait.values()].filter(p => p.party === party).length > 1) return 'none'; const mate = party && [...wait.values()].find(p => p.party === party); if (mate && rank && mate.rank && rank.tier >= 0 && mate.rank.tier >= 0 && Math.abs(rank.tier - mate.rank.tier) > 2) return 'rankfar';
+      wait.set(id, { name: cleanName(m.name), dev: hand(m.dev), since: now(), front: m.front ? 1 : 0, mode, party, same: !!m.same, ranked: !!rank, rank, id: typeof m.id === 'string' ? m.id.slice(0, 32) : '' }); on.send(id, { t: 'waiting' }); return null;
     },
     pair, drop(id) { wait.delete(id); },
   };

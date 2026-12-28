@@ -18,7 +18,7 @@ export function makeRoom({ data, D, now, random, on, saved = null, live = [] }) 
   const all_ = v => R.seats.map(() => v), team = i => i % 2, full = L => L.every(Boolean); let kinds = all_(null), eyes = all_(null), next = all_(0), last = all_(NONE), miss = all_(0), carry = all_(0), left = all_(AWAY), heardAt = all_(0), again = all_(false), late = all_(0), queue = R.seats.map(() => []);
   const people = () => R.seats.map((s, i) => (s && !s.bot ? i : -1)).filter(i => i >= 0), keep = () => on.keep && on.keep(R);
   const say = (i, m) => { const s = R.seats[i]; if (s && s.on && !s.bot) on.send(i, m); }, all = m => people().forEach(i => say(i, m));
-  const view = i => ({ t: 'room', code: R.code, kind: R.kind, side: R.seats.length / 2, arena: R.arena, you: i, search: !!R.search, host: R.host, phase, left: phase === 'pick' ? Math.max(0, until - now()) : 0, seats: R.seats.map((s, j) => s && { name: s.name, dev: s.dev, bot: s.bot || null, on: s.on, ready: s.ready, locked: !!kinds[j], again: !!again[j], busy: !!s.busy, kind: phase === 'show' || phase === 'fight' || phase === 'pick' && team(j) === team(i) ? kinds[j] : null, eye: phase === 'pick' && j !== i && team(j) === team(i) ? eyes[j] : null }) });
+  const view = i => ({ t: 'room', code: R.code, kind: R.kind, side: R.seats.length / 2, arena: R.arena, you: i, search: !!R.search, host: R.host, ranked: !!R.ranked, phase, left: phase === 'pick' ? Math.max(0, until - now()) : 0, seats: R.seats.map((s, j) => s && { name: s.name, dev: s.dev, bot: s.bot || null, on: s.on, ready: s.ready, locked: !!kinds[j], again: !!again[j], busy: !!s.busy, rank: R.ranks ? R.ranks[j] : null, kind: phase === 'show' || phase === 'fight' || phase === 'pick' && team(j) === team(i) ? kinds[j] : null, eye: phase === 'pick' && j !== i && team(j) === team(i) ? eyes[j] : null }) });
   const show = () => people().forEach(i => say(i, view(i)));
   const step = () => (now() - t0) * 60 / 1000 | 0;
 
@@ -44,8 +44,8 @@ export function makeRoom({ data, D, now, random, on, saved = null, live = [] }) 
   /** Nothing has come from a player for a while: go on without them for the steps that are too old to wait for. */
   function fill() { const edge = step() - GRACE; for (const i of people()) { if (next[i] >= edge) continue; const list = []; while (next[i] + list.length < edge && list.length < 120) { miss[i]++; const q = miss[i] <= HOLD ? last[i] : NONE; list.push(carry[i] ? { ...q, b: q.b | carry[i] } : q); carry[i] = 0; } decide(i, list); } run(); }
   /** w: the team that won. */
-  function finish(w, why) {
-    if (phase !== 'fight') return; phase = 'done'; doneAt = now(); R.running = false; keep(); result = { t: 'end', winner: w, why, wins: M.wins, secs: Math.round(M.t / 60), hp: M.f.map(f => Math.round(f.hp)), dealt: M.f.map(f => Math.round(f.all || 0)), best: M.f.map(f => f.best || 0), kinds }; M = null; queue = []; bots = []; held = null; again = all_(false); R.seats.forEach((s, i) => { if (s && s.bot) again[i] = true; }); all(result); if (on.over) on.over({ ...result, fixes, late, names: R.seats.map(s => s && s.name) }); show();
+  function finish(w, why, quit = -1) {
+    if (phase !== 'fight') return; phase = 'done'; doneAt = now(); R.running = false; keep(); result = { t: 'end', winner: w, why, wins: M.wins, secs: Math.round(M.t / 60), hp: M.f.map(f => Math.round(f.hp)), dealt: M.f.map(f => Math.round(f.all || 0)), best: M.f.map(f => f.best || 0), kinds }; M = null; queue = []; bots = []; held = null; again = all_(false); R.seats.forEach((s, i) => { if (s && s.bot) again[i] = true; }); all(result); if (on.over) on.over({ ...result, fixes, late, names: R.seats.map(s => s && s.name), who: R.kind === 'random' ? R.ids || R.seats.map(s => s && s.id) : null, ranked: !!R.ranked, left: quit }); show();
   }
   /** The fight stops for everybody while somebody is gone. Each player has 20 seconds of this in a match. */
   function wait(i) { if (held) return; fill0(); if (!M) return; held = { i, from: now(), t: M.t }; all({ t: 'hold', who: i, left: left[i], step: M.t }); }
@@ -53,14 +53,14 @@ export function makeRoom({ data, D, now, random, on, saved = null, live = [] }) 
   function goOn() { left[held.i] = Math.max(0, left[held.i] - (now() - held.from)); held = null; last = all_(NONE); const lead = 1500; heardAt = all_(now() + lead); t0 = now() + lead - M.t * 1000 / 60; all({ t: 'go', at: t0, now: now(), kinds, state: freeze(M), again: true }); }
   function toRoom() { phase = 'room'; result = null; kinds = all_(null); R.seats.forEach((x, j) => { if (x && !x.bot) x.ready = j === R.host; }); show(); }
   function gone(i, why) {
-    const s = R.seats[i]; if (!s) return; if (phase === 'fight') finish(1 - team(i), why === 'away' ? 'away' : 'left'); if (R.kind === 'team') halt(i);
+    const s = R.seats[i]; if (!s) return; if (phase === 'fight') finish(1 - team(i), why === 'away' ? 'away' : 'left', i); if (R.kind === 'team') halt(i);
     R.seats[i] = null; const rest = people(); if (R.kind === 'random') { if (phase === 'pick' || phase === 'show') { rest.forEach(j => { say(j, { t: 'bye', why: 'left', front: true, mate: team(j) === team(i) }); on.shut(j, 'left'); }); R.seats = all_(null); phase = 'shut'; } else show(); }
     else { if (phase !== 'done') phase = 'room'; if (R.host === i && rest.length) R.host = rest[0]; if (R.seats[R.host] && R.kind === 'custom') R.seats[R.host].ready = true; kinds = all_(null); again = all_(false); if (phase === 'done') phase = 'room'; show(); } keep();
   }
 
   // --- a team that has not found a match yet ---
   /** Both ready: they get the same secret, and each takes it to the queue. */
-  function seek() { if (R.kind !== 'team' || R.search || !R.seats.every(s => s && s.on && s.ready && !s.busy)) return; R.search = Array.from({ length: 32 }, () => (random() * 16 | 0).toString(16)).join(''); keep(); all({ t: 'search', party: R.search }); show(); }
+  function seek() { if (R.kind !== 'team' || R.search || !R.seats.every(s => s && s.on && s.ready && !s.busy)) return; R.search = Array.from({ length: 32 }, () => (random() * 16 | 0).toString(16)).join(''); keep(); all({ t: 'search', party: R.search, ranked: R.seats.every(s => s.ranked) }); show(); }
   /** One of them stops: the other must not wait in the queue alone. */
   function halt(i) { if (!R.search) return; R.search = ''; R.seats.forEach((s, j) => { if (s) s.ready = false; if (j !== i) say(j, { t: 'stop' }); }); keep(); }
   /** L[new seat] = old seat, or -1. */
@@ -74,13 +74,13 @@ export function makeRoom({ data, D, now, random, on, saved = null, live = [] }) 
     get dead() { return R.opened && !people().length && phase !== 'fight' && !(R.kind === 'random' && phase === 'room') && now() - born > 15000; },
     /** The server restarted in the middle of a match. It cannot go on, and nobody loses. */
     broken() { if (!R.running && R.kind !== 'random') return; R.running = false; all({ t: 'bye', why: 'server' }); people().forEach(j => on.shut(j, 'server')); R.seats = all_(null); phase = 'shut'; keep(); },
-    open(code, kind, tokens = null) { if (R.opened) return false; R.code = code; R.kind = kind; R.opened = true; R.tokens = tokens; if (tokens && tokens.length > 2) { R.seats = tokens.map(() => null); kinds = all_(null); } keep(); return true; },
+    open(code, kind, tokens = null, o = {}) { if (R.opened) return false; R.code = code; R.kind = kind; R.opened = true; R.tokens = tokens; if (o.arena) R.arena = o.arena; if (o.ids) R.ids = o.ids; if (o.ranked) { R.ranked = true; R.ranks = o.ranks; } if (tokens && tokens.length > 2) { R.seats = tokens.map(() => null); kinds = all_(null); } keep(); return true; },
     /** A new line. Returns the seat, or a reason why not. */
     join(m) {
       if (!R.opened) return 'none'; if (m.v !== VERSION) return 'old'; if ((m.want === 'team' || m.want === 'custom') && R.kind !== 'random' && m.want !== R.kind) return R.kind === 'team' ? 'isteam' : 'iscustom'; const back = m.token ? R.seats.findIndex(s => s && s.token === m.token) : -1;
       if (back >= 0) { const s = R.seats[back]; const was = s.on; s.on = true; heardAt[back] = now(); if (was) on.shut(back, 'twice'); return back; }
       if (phase !== 'room') return 'busy'; let i = R.kind === 'random' ? (R.tokens || []).indexOf(m.token) : R.seats.indexOf(null) >= 0 ? R.seats.indexOf(null) : R.seats.findIndex(s => s.bot); if (i < 0) return R.kind === 'random' ? 'none' : 'full'; if (R.seats[i] && !R.seats[i].bot) return 'full'; if (typeof m.token !== 'string' || m.token.length < 16 || m.token.length > 64) return 'none';
-      R.seats[i] = { name: cleanName(m.name), dev: m.dev === 'touch' ? 'touch' : m.dev === 'pad' ? 'pad' : 'keys', token: m.token, on: true, ready: false }; if (R.kind === 'custom') { if (!R.seats[R.host] || R.seats[R.host].bot) R.host = i; R.seats[R.host].ready = true; } keep(); return i;
+      R.seats[i] = { name: cleanName(m.name), dev: m.dev === 'touch' ? 'touch' : m.dev === 'pad' ? 'pad' : 'keys', token: m.token, id: typeof m.id === 'string' ? m.id.slice(0, 32) : '', on: true, ready: false }; if (R.kind === 'custom') { if (!R.seats[R.host] || R.seats[R.host].bot) R.host = i; R.seats[R.host].ready = true; } keep(); return i;
     },
     /** Called once the new line is in place, so the first message can go out. */
     greet(i) { say(i, view(i)); if (R.kind === 'random' && phase === 'room' && R.seats.every(s => s && s.on)) pick(); else show(); if (phase === 'fight') { if (held && held.i === i) goOn(); else if (!held) { wait(i); if (M) goOn(); } else { say(i, { t: 'go', at: 0, now: now(), kinds, state: freeze(M), again: true }); say(i, { t: 'hold', who: held.i, left: left[held.i] - (now() - held.from), step: M.t }); } } else if (phase === 'done' && result) say(i, result); },
@@ -90,7 +90,7 @@ export function makeRoom({ data, D, now, random, on, saved = null, live = [] }) 
         case 'ping': say(i, { t: 'pong', c: +m.c || 0, s: now() }); break;
         case 'here': heardAt[i] = now(); break; // back at the game after a pause
         case 'leave': gone(i, 'left'); on.shut(i, 'bye'); break;
-        case 'ready': if (R.kind === 'team') { if (s.busy) break; s.ready = !!m.on; if (!s.ready) halt(i); show(); seek(); } else if (R.kind === 'custom' && phase === 'room' && !host) { s.ready = !!m.on; show(); } break;
+        case 'ready': if (R.kind === 'team') { if (s.busy) break; s.ready = !!m.on; s.ranked = !!m.ranked; if (!s.ready) halt(i); show(); seek(); } else if (R.kind === 'custom' && phase === 'room' && !host) { s.ready = !!m.on; show(); } break;
         case 'busy': if (R.kind === 'team') { s.busy = !!m.on; s.ready = false; if (R.search && R.seats.every(x => !x || x.busy)) R.search = ''; keep(); show(); } break; // in a match now, or back from it
         case 'start': if (host && phase === 'room' && R.seats.every(x => x && (x.bot || x.on && x.ready))) pick(); break;
         case 'side': if (host && phase === 'room' && (m.n === 1 || m.n === 2) && m.n * 2 !== R.seats.length && people().length <= m.n * 2) { const L = R.seats.map((x, j) => j); if (m.n === 2) L.push(-1, -1); else { const P = people(), B = L.filter(j => R.seats[j] && R.seats[j].bot); L.length = 0; L.push(...P, ...B); while (L.length < 2) L.push(-1); L.length = 2; } reseat(L); } break;
@@ -98,10 +98,10 @@ export function makeRoom({ data, D, now, random, on, saved = null, live = [] }) 
         case 'fill': if (host && phase === 'room') { R.seats.forEach((x, j) => { if (!x || x.bot) R.seats[j] = Object.hasOwn(LEVELS, m.level) ? robot(m.level) : null; }); keep(); show(); } break;
         case 'bot': if (host && phase === 'room') { const j = seatOf(m, i, R.seats.length), x = R.seats[j]; if (j < 0 || x && !x.bot) break; R.seats[j] = Object.hasOwn(LEVELS, m.level) ? robot(m.level) : null; keep(); show(); } break;
         case 'kick': if (host && phase === 'room') { const j = seatOf(m, i, R.seats.length), x = R.seats[j]; if (!x) break; if (!x.bot) { say(j, { t: 'bye', why: 'kick' }); on.shut(j, 'kick'); } R.seats[j] = null; keep(); show(); } break;
-        case 'arena': if (host && phase === 'room' && m.id === 'temple') { R.arena = m.id; keep(); show(); } break;
+        case 'arena': if (host && phase === 'room' && data.arenas.some(a => a.id === m.id)) { R.arena = m.id; keep(); show(); } break;
         case 'lock': if (phase === 'pick' && !kinds[i] && KINDS.includes(m.kind)) { if (!taken(i, m.kind)) choose(i, m.kind); if (full(kinds)) reveal(); else show(); } break;
         case 'last': if (KINDS.includes(m.kind)) { s.kind = m.kind; if (phase === 'pick' && eyes[i] !== m.kind) { eyes[i] = m.kind; people().forEach(j => { if (j !== i && team(j) === team(i)) say(j, view(j)); }); } } break;
-        case 'again': if (phase === 'done' && R.seats.every(Boolean)) { again[i] = !!m.on; if (full(again)) pick(); else show(); } break;
+        case 'again': if (phase === 'done' && !R.ranked && R.seats.every(Boolean)) { again[i] = !!m.on; if (full(again)) pick(); else show(); } break;
         case 'room': if (phase === 'done' && R.kind === 'custom') toRoom(); break;
       }
     },

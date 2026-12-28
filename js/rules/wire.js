@@ -1,6 +1,6 @@
 // What travels between a player and the match server, and how a fight is copied. Used by both sides, so it has no graphics and no clock.
 /** Raise this whenever a rule changes: players with an older page are asked to reload instead of seeing a different fight. */
-export const PROTO = 2;
+export const PROTO = 3;
 /** Steps the server waits for a player's buttons before it goes on without them: 150 ms, the longest look back the brief allows. */
 export const GRACE = 9;
 /** A player may run at most this many steps ahead of the server. */

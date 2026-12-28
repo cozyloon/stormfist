@@ -141,7 +141,7 @@ Two against two, since stage 5:
 - Teammates see each other's choice and cannot take the same character. Whoever locks in first has it. The server checks this.
 - Teammates' elements combine, for example fire into a vortex. The numbers are under `mixes` in `data/combat.json`.
 
-**Agreed for stage 7:** the leaderboard lists everybody who has played, with player name and points. The server decides the points, never the game in the browser.
+**Built in stage 6, with the harbour and the quarry:** the leaderboard lists everybody who has played, with player name and points. The server decides the points and ranks, and keeps them on Cloudflare (`server/ranks.js`), not in Supabase. Legend is 1800 rank points and a place in the top 100. Not built: seasons, rewards, decay, pairing by skill, country flags and sign up.
 
 The measurements behind the decision:
 

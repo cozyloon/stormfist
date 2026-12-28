@@ -1,7 +1,7 @@
 // The fight itself: blows, blocks, health, chi, guard, cooldowns, projectiles and rounds. One call is one step of 1/60 second.
 // Like the movement rules it has no graphics, no clock, no randomness and no sine or power function, so every device and the match server agree.
 import { spawn, step as walk, BTN, DT, MOVE, R, H } from './move.js';
-import { pushOut, blocked, cast, floorAt } from './arena.js';
+import { pushOut, blocked, cast, floorAt, zoneAt } from './arena.js';
 
 export const HIT = { light: 16, heavy: 32, a1: 64, a2: 128, mv: 256, ult: 512, block: 1024 };
 const NAMES = ['ult', 'a2', 'a1', 'mv', 'heavy', 'light'], sqrt = Math.sqrt, min = Math.min, max = Math.max, SEC = 60, KEEP = 0.88;
@@ -208,7 +208,7 @@ function body(M) {
   for (const f of M.f) {
     if (f.st === 'ko') continue; if (f.hs) continue; if (f.st) f.ct = 0; else if (++f.ct > 12) { f.cn = 0; f.cdmg = 0; f.cu = 0; f.splat = 0; } if (f.drt && !--f.drt) f.dr = 0; if (f.sl) f.sl--;
     if (f.cw > 0) f.cw--; else if (f.chi < G.chi) f.chi = min(G.chi, f.chi + G.chiRate * DT); if (f.tired) f.tired--; if (f.gw > 0) f.gw--; else if (!f.blk && f.guard < G.guard) f.guard = min(G.guard, f.guard + G.guardRate * DT); if (f.blk) f.gw = max(f.gw, 1);
-    if (f.grey > 0 && !late && f.calm > G.greyWait * SEC) { const h = min(f.grey, G.greyRate * DT); f.grey -= h; f.hp += h; } if (f.slow) f.slow--; if (f.burn) { f.burn--; if (f.m.y < 0.05 && M.A.zones.some(o => o.k === 'water' && (o.r ? (f.m.x - o.x) * (f.m.x - o.x) + (f.m.z - o.z) * (f.m.z - o.z) < o.r * o.r : f.m.x > o.x0 && f.m.x < o.x1 && f.m.z > o.z0 && f.m.z < o.z1))) f.burn = 0; else { f.hp = max(1, f.hp - f.burnRate); } }
+    if (f.grey > 0 && !late && f.calm > G.greyWait * SEC) { const h = min(f.grey, G.greyRate * DT); f.grey -= h; f.hp += h; } if (f.slow) f.slow--; if (M.A.hot && f.m.y < 0.05 && f.st !== 'ko' && zoneAt(M.A, 'lava', f.m.x, f.m.z)) { f.burnRate = f.burn ? max(f.burnRate, G.lava * DT) : G.lava * DT; f.burn = max(f.burn, 30); } if (f.burn) { f.burn--; if (f.m.y < 0.05 && M.A.zones.some(o => o.k === 'water' && (o.r ? (f.m.x - o.x) * (f.m.x - o.x) + (f.m.z - o.z) * (f.m.z - o.z) < o.r * o.r : f.m.x > o.x0 && f.m.x < o.x1 && f.m.z > o.z0 && f.m.z < o.z1))) f.burn = 0; else { f.hp = max(1, f.hp - f.burnRate); } }
     if (late && f.m.x * f.m.x + f.m.z * f.m.z > M.storm * M.storm) { f.hp -= (G.stormFrom + (G.stormTo - G.stormFrom) * u) * DT; f.calm = 0; if (f.hp <= 0) { f.hp = 0; stopAct(M, f); f.st = 'ko'; say(M, 'ko', f); } } if (M.practice && f.team && f.calm > 150 && f.hp < f.max) { f.hp = f.max; f.grey = 0; f.guard = G.guard; say(M, 'mend', f); }
   }
   const down = [0, 1].map(t => M.f.every(f => f.team !== t || f.st === 'ko')); if (!down[0] && !down[1] || M.practice) return; M.phase = 'over'; M.pt = 0; let w = -2; const dealt = t => M.f.reduce((n, f) => n + (f.team === t ? f.dealt : 0), 0); if (!down[0] || !down[1]) w = down[0] ? 1 : 0; else if (M.redo) w = dealt(0) >= dealt(1) ? 0 : 1; /* w: the team that takes the round */ M.last = w; if (w >= 0) { M.wins[w]++; if (M.wins[w] >= G.wins) M.winner = w; M.redo = 0; } else M.redo = 1; M.ev.push({ k: 'end', i: w, x: 0, y: 0, z: 0 });

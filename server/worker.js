@@ -4,11 +4,13 @@ import { DurableObject } from 'cloudflare:workers';
 import data from '../data/battlegrounds.json';
 import D from '../data/combat.json';
 import { hostRoom, hostQueue, makeCode } from './lines.js';
+import { makeRanks, sqlStore } from './ranks.js';
 const bytes = n => crypto.getRandomValues(new Uint8Array(n)), now = () => Date.now();
 
+const ledger = env => env.RANKS.get(env.RANKS.idFromName('all'));
 export default {
   async fetch(req, env) {
-    const path = new URL(req.url).pathname; if (path === '/api/up') return Response.json({ ok: true }); if (req.headers.get('Upgrade') !== 'websocket') return new Response('Not found', { status: 404 });
+    const path = new URL(req.url).pathname; if (path === '/api/up') return Response.json({ ok: true }); if (path === '/api/board' && req.method === 'POST') { let m = null; try { m = JSON.parse((await req.text()).slice(0, 200)); } catch { /* not ours */ } return Response.json(await ledger(env).board(m && m.id, m && m.mode)); } if (req.headers.get('Upgrade') !== 'websocket') return new Response('Not found', { status: 404 });
     if (path === '/api/queue') return env.QUEUE.get(env.QUEUE.idFromName('all')).fetch(req);
     if (path === '/api/room/new' || path === '/api/team/new') { for (let k = 0; k < 5; k++) { const code = makeCode(bytes), room = env.ROOM.get(env.ROOM.idFromName(code)); if (await room.open(code, path === '/api/team/new' ? 'team' : 'custom', null)) return room.fetch(req); } return new Response('Busy', { status: 503 }); }
     const m = /^\/api\/room\/([2-9A-HJKMNP-Z]{6})$/.exec(path); return m ? env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(req) : new Response('Not found', { status: 404 });
@@ -27,9 +29,16 @@ class Lines extends DurableObject {
   webSocketError(ws) { this.host.closed(line(ws)); }
 }
 export class Room extends Lines {
-  constructor(ctx, env) { super(ctx, env); ctx.blockConcurrencyWhile(async () => { const saved = await ctx.storage.get('room') || null; this.host = hostRoom({ data, D, now, random: Math.random, saved, lines: ctx.getWebSockets().map(line), save: s => { ctx.storage.put('room', s); }, wipe: () => { ctx.storage.deleteAll(); }, log: r => console.log(JSON.stringify({ match: r.why, secs: r.secs, kinds: r.kinds, winner: r.winner, fixes: r.fixes, late: r.late })) }); }); }
-  open(code, kind, tokens) { return this.host.open(code, kind, tokens); }
+  constructor(ctx, env) { super(ctx, env); ctx.blockConcurrencyWhile(async () => { const saved = await ctx.storage.get('room') || null; this.host = hostRoom({ data, D, now, random: Math.random, saved, lines: ctx.getWebSockets().map(line), save: s => { ctx.storage.put('room', s); }, wipe: () => { ctx.storage.deleteAll(); }, score: r => ledger(env).report({ who: r.who, names: r.names, winner: r.winner, ranked: r.ranked, left: r.left, secs: r.secs }), log: r => console.log(JSON.stringify({ match: r.why, secs: r.secs, kinds: r.kinds, winner: r.winner, fixes: r.fixes, late: r.late })) }); }); }
+  open(code, kind, tokens, o) { return this.host.open(code, kind, tokens, o); }
 }
 export class Queue extends Lines {
-  constructor(ctx, env) { super(ctx, env); this.host = hostQueue({ D, now, bytes, lines: ctx.getWebSockets().map(line), make: (code, T) => env.ROOM.get(env.ROOM.idFromName(code)).open(code, 'random', T) }); }
+  constructor(ctx, env) { super(ctx, env); this.host = hostQueue({ D, now, bytes, lines: ctx.getWebSockets().map(line), make: (code, T, o) => env.ROOM.get(env.ROOM.idFromName(code)).open(code, 'random', T, o), gate: (id, mode) => ledger(env).gate(id, mode), arenas: data.arenas.map(a => a.id) }); }
+}
+/** One object that keeps everybody's points and ranks. */
+export class Ranks extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.ranks = makeRanks({ db: sqlStore(ctx.storage.sql), now }); }
+  report(m) { return this.ranks.report(m); }
+  gate(id, mode) { return this.ranks.gate(id, mode); }
+  board(id, mode) { return this.ranks.board(id, mode); }
 }

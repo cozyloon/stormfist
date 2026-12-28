@@ -36,7 +36,7 @@
     <fieldset class="pick tabs" id="ways"><legend>How to play</legend><label><input type="radio" name="way" value="find" checked><b>Find match</b></label><label><input type="radio" name="way" value="team"><b>Team</b></label><label><input type="radio" name="way" value="custom"><b>Custom</b></label><label><input type="radio" name="way" value="solo"><b>Training</b></label></fieldset>
     <p id="news" role="status" hidden></p>
     <fieldset class="pick two big" data-way="find"><legend>Match</legend><label><input type="radio" name="side" value="1" checked><b>1v1</b><span>Alone</span></label><label><input type="radio" name="side" value="2"><b>2v2</b><span>With a teammate</span></label></fieldset>
-    <fieldset class="pick two" data-way="find"><legend>Kind</legend><label><input type="radio" name="rank" value="casual" checked><b>Casual</b></label><label class="no"><input type="radio" name="rank" value="ranked" disabled><b>Ranked</b><span>Later</span></label></fieldset>
+    <fieldset class="pick two" data-way="find"><legend>Kind</legend><label><input type="radio" name="rank" value="casual" checked><b>Casual</b></label><label><input type="radio" name="rank" value="ranked"><b>Ranked</b></label></fieldset>
     <label class="tick" data-way="find team"><input type="checkbox" id="samedev"><span>Only play against the same kind of device</span></label>
     <p class="about" id="findnote" data-way="find"></p>
     <p class="about" data-way="team" id="teamnote">Two against two with somebody you choose. Create a team and share its code, or join one.</p>
@@ -48,16 +48,17 @@
     <fieldset class="pick modes" id="against" data-way="solo"><legend>Opponent</legend><label><input type="radio" name="foe" value="practice" checked><b>Practice target</b><span>Learn the moves</span></label><label><input type="radio" name="foe" value="easy"><b>Bot, easy</b><span>Slow to react</span></label><label><input type="radio" name="foe" value="normal"><b>Bot, normal</b><span>Blocks and dodges</span></label><label><input type="radio" name="foe" value="hard"><b>Bot, hard</b><span>Punishes mistakes</span></label></fieldset>
     <fieldset class="pick two" id="sides" data-way="solo"><legend>Match against bots</legend><label><input type="radio" name="sides" value="1" checked><b>1v1</b></label><label><input type="radio" name="sides" value="2"><b>2v2</b></label></fieldset>
     <fieldset class="pick them" id="them" data-way="solo"><legend>Their fighter</legend><label><input type="radio" name="them" value="any" checked><b>Any</b></label><label data-el="fire"><input type="radio" name="them" value="fire"><b>Fire</b></label><label data-el="water"><input type="radio" name="them" value="water"><b>Water</b></label><label data-el="earth"><input type="radio" name="them" value="earth"><b>Earth</b></label><label data-el="air"><input type="radio" name="them" value="air"><b>Air</b></label></fieldset>
-    <div class="row"><button id="play" class="main huge">Find match</button><button id="tleave" class="plain" hidden>Leave team</button></div>
+    <div class="row"><button id="play" class="main huge">Find match</button><label class="where" data-way="solo"><span>Battleground</span><select id="sarena"></select></label><button id="tleave" class="plain" hidden>Leave team</button></div>
   </div>
   <div class="dock" id="searching" hidden><p class="big"><b id="seekwhat">Looking for an opponent</b><span id="waited">0:00</span></p><p id="hint"></p><button id="botnow" class="plain" hidden>Fight bots instead</button><button id="meanwhile" class="plain">Practice while you wait</button><button id="stopfind" class="plain">Cancel</button></div>
-  <nav><button class="plain" id="chars">Characters</button><button class="plain" data-page="market">Market</button><button class="plain" data-page="board">Leaderboard</button><button class="plain" data-open="options">Settings</button><button class="plain chip" data-page="account"><canvas width="96" height="96"></canvas><span><b id="chipname"></b><i>Guest, no rank yet</i></span></button></nav>
+  <nav><button class="plain" id="chars">Characters</button><button class="plain" data-page="market">Market</button><button class="plain" data-page="board">Leaderboard</button><button class="plain" data-open="options">Settings</button><button class="plain chip" data-page="account"><canvas width="96" height="96"></canvas><span><b id="chipname"></b><i>No rank yet</i></span></button></nav>
 </section>
 
 <section id="page" class="screen dim" hidden>
   <h2 id="pagehead"></h2>
   <p id="pagetext"></p>
   <label class="field" id="namerow">Your name<input id="myname" maxlength="14" autocomplete="nickname" spellcheck="false" enterkeyhint="done"></label>
+  <div id="boardbox" hidden><fieldset class="pick two"><legend>Leaderboard for</legend><label><input type="radio" name="bside" value="1" checked><b>1v1</b></label><label><input type="radio" name="bside" value="2"><b>2v2</b></label></fieldset><div id="blist" tabindex="0"><table id="btable"><thead><tr><th></th><th>Player</th><th>Rank</th><th>Wins</th><th>Points</th></tr></thead><tbody></tbody></table></div><p id="bnote" role="status"></p></div>
   <button id="pageback" class="main">Back</button>
 </section>
 
@@ -67,7 +68,7 @@
     <fieldset class="pick two" id="roomside"><legend>Match</legend><label><input type="radio" name="rside" value="1" checked><b>1v1</b></label><label><input type="radio" name="rside" value="2"><b>2v2</b></label></fieldset>
     <ol id="seats"></ol>
     <fieldset class="pick them hostonly" id="fillbot"><legend>Bots in the empty places</legend><label><input type="radio" name="fill" value="" checked><b>No</b></label><label><input type="radio" name="fill" value="easy"><b>Easy</b></label><label><input type="radio" name="fill" value="normal"><b>Normal</b></label><label><input type="radio" name="fill" value="hard"><b>Hard</b></label></fieldset>
-    <dl class="facts"><dt>Battleground</dt><dd>Mountain temple</dd><dt>Rounds</dt><dd>First to 2</dd></dl>
+    <dl class="facts"><dt>Battleground</dt><dd><select id="rarena" aria-label="Battleground"></select></dd><dt>Rounds</dt><dd>First to 2</dd></dl>
     <p id="roomsay" role="status"></p>
   </div>
   <div class="go"><button id="quitroom" class="plain">Leave room</button><button id="startroom" class="main huge">Start</button></div>
@@ -97,6 +98,7 @@
   <h2 id="outcome"></h2>
   <p class="who" id="score"></p>
   <table id="rtable" hidden><thead><tr><th></th><th>Damage</th><th>Best combo</th></tr></thead><tbody></tbody></table>
+  <p id="gain" role="status" hidden></p>
   <p id="rnote" role="status" hidden></p>
   <button id="rematch" class="main">Rematch</button>
   <button id="more" class="plain" hidden>Find another match</button>

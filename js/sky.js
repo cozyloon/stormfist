@@ -3,13 +3,17 @@ import { THREE, U, FOG, shader } from './gfx.js';
 
 const MOODS = {
   temple: { zenith: 0x3a66a8, horizon: 0xf3bd88, sun: 0xffc488, power: 4.3, hemi: 1.35, ground: 0x6b5138, fog: 0xc3a897, glow: 0xe8863f, cloud: 0.42, mist: 0.0021, base: -9, fall: 0.055, el: 27, az: 52, exposure: 1.06, sea: 1 },
+  harbour: { zenith: 0x1b2c4d, horizon: 0x4f6685, sun: 0xb4caf2, power: 3.0, hemi: 2.6, ground: 0x3a4250, fog: 0x43566f, glow: 0x5a78a8, cloud: 0.95, mist: 0.0060, base: -4, fall: 0.03, el: 48, az: 52, exposure: 1.18, sea: 0, wet: 1 },
+  quarry: { zenith: 0x4a3a66, horizon: 0xe59a6c, sun: 0xffbe8a, power: 3.9, hemi: 1.7, ground: 0x7a3a24, fog: 0xa67c68, glow: 0xe8702f, cloud: 0.55, mist: 0.0038, base: -6, fall: 0.05, el: 24, az: 128, exposure: 1.22, sea: 0 },
 };
 const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
 
 export function makeSky(scene, renderer, q, id) {
-  const m = MOODS[id], C = h => new THREE.Color(h), rad = Math.PI / 180;
+  let m = MOODS[id]; const C = h => new THREE.Color(h), rad = Math.PI / 180;
+  const colours = () => {
   U.uZenith.value.copy(C(m.zenith)); U.uHorizon.value.copy(C(m.horizon)); U.uSunCol.value.copy(C(m.sun)); U.uFog.value.copy(C(m.fog)); U.uGlow.value.copy(C(m.glow)).multiplyScalar(0.62); U.uCloud.value = m.cloud; U.uFogK.value.set(m.mist, m.base, m.fall);
-  U.uSun.value.set(Math.sin(m.az * rad) * Math.cos(m.el * rad), Math.sin(m.el * rad), Math.cos(m.az * rad) * Math.cos(m.el * rad));
+  U.uSun.value.set(Math.sin(m.az * rad) * Math.cos(m.el * rad), Math.sin(m.el * rad), Math.cos(m.az * rad) * Math.cos(m.el * rad)); U.uWet.value = m.wet || 0;
+  }; colours();
 
   const dome = new THREE.Mesh(new THREE.SphereGeometry(50, 40, 24), shader('varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix*mat4(mat3(viewMatrix))*vec4(position, 1.); gl_Position = p.xyww; }', /* glsl */`
     uniform vec3 uZenith, uHorizon, uSunCol; uniform float uTime, uCloud; uniform sampler2D uNoise; varying vec3 vD; ${FOG}
@@ -37,5 +41,7 @@ export function makeSky(scene, renderer, q, id) {
       float lit = clamp(.5 + (n - n2)*3.6, 0., 1.), D = length(vP - cameraPosition); vec3 c = mix(mix(uHorizon, uZenith, .5)*.72, mix(uHorizon, uSunCol, .5)*1.12, lit*.85 + .12); c = mix(c, airlight(normalize(vP - cameraPosition)), smoothstep(90., 900., D)*.92);
       gl_FragColor = vec4(c, smoothstep(.22,.46,n)*smoothstep(16., 60., D));${END}`, {}, { transparent: true, depthWrite: false })); sea.position.y = -15; sea.renderOrder = 1; sea.visible = !!m.sea; scene.add(sea);
 
-  return { sun, exposure: m.exposure, bake, setShadow, /** How much ground the sun's shadows must cover, against the small battleground. */ reach(k) { if (far === k) return; far = k; const c = sun.shadow.camera; c.left = -34 * k; c.right = 34 * k; c.top = 26 * k; c.bottom = -26 * k; c.updateProjectionMatrix(); }, restore() { pm = rt = null; bake(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } };
+  /** Another battleground, another time of day. */
+  function mood(k) { m = MOODS[k]; colours(); sun.color.set(m.sun); sun.intensity = m.power; hemi.groundColor.set(m.ground); hemi.intensity = m.hemi; hemi.color.lerpColors(U.uZenith.value, U.uHorizon.value, 0.45).lerp(C(0xffffff), 0.25); sun.position.copy(U.uSun.value).multiplyScalar(70); sea.visible = !!m.sea; bake(); }
+  return { sun, mood, get exposure() { return m.exposure; }, bake, setShadow, /** How much ground the sun's shadows must cover, against the small battleground. */ reach(k) { if (far === k) return; far = k; const c = sun.shadow.camera; c.left = -34 * k; c.right = 34 * k; c.top = 26 * k; c.bottom = -26 * k; c.updateProjectionMatrix(); }, restore() { pm = rt = null; bake(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } };
 }
