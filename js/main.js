@@ -12,18 +12,20 @@ import { makeHud, icon } from './hud.js';
 import { keysOf, nameOf } from './input.js';
 import { makeAudio } from './audio.js';
 import { makeBot, LEVELS } from './bot.js';
-import { settings, save, me as myId } from './settings.js';
+import { settings, save, me as myId, become, secret, guestName } from './settings.js';
+import { GOOGLE } from './config.js';
 import { makeFight, stepFight, HIT } from './rules/fight.js';
 import { flair } from './acts.js';
 import { DT, EV } from './rules/move.js';
 import { thaw, NONE } from './rules/wire.js';
 import { makeRollback } from './rollback.js';
-import { makeNet, askBoard, askProfile } from './net.js';
+import { makeNet, askBoard, askProfile, askAccount } from './net.js';
 import { makeTeam } from './team.js';
 
 const $ = id => document.getElementById(id), args = new URLSearchParams(location.search), canvas = $('view'), NAME = { fire: 'Kessa', water: 'Maren', earth: 'Tor', air: 'Ilo' }, KINDS = Object.keys(NAME), SWING = { fire: 'swingFire', water: 'swingWater', earth: 'swingEarth', air: 'swingAir' }, BACK = { fire: '#a8461a', water: '#1b6e8a', earth: '#55702a', air: '#7c68b4' };
 const ui = makeScreens();
-start().catch(e => { console.error(e); ui.failed(e); });
+// Just after a new version was published, old and new files can meet for some seconds. One reload, a little later, mends that.
+start().catch(e => { console.error(e); let last = 0; try { last = +sessionStorage.getItem('stormfist.again') || 0; sessionStorage.setItem('stormfist.again', Date.now()); } catch { last = Date.now(); } if (!/webgl/i.test(String(e)) && Date.now() - last > 120e3) setTimeout(() => location.reload(), 4000); else ui.failed(e); });
 
 async function start() {
   const sound = makeAudio(), D = await (await fetch('data/combat.json')).json(), stage = await makeStage(canvas, { want: args.get('q') || settings.quality, progress: ui.progress, onTier: n => ui.tier(n) }), { A, scene, camera, place } = stage, rest = () => new Promise(r => setTimeout(r, 0)), body = {}, spare = {}, solid = { ...A }; // solid: the battleground with the stone walls that stand in it now, for the camera and for feet
@@ -84,7 +86,7 @@ async function start() {
   const remember = k => { if (settings.fighter !== k) { settings.fighter = k; save(); team.changed(); } };
   /** Goes to the queue: alone, or with a teammate when both are ready. */
   function search(o = {}) { const n = o.party ? 2 : settings.side; net.find({ ranked: o.ranked ?? settings.ranked, mode: n, same: settings.same, ground: settings.ground, party: o.party || '', front: !!o.front }); ui.hunting(n, !!o.party); }
-  ui.wire({ input, stage, play: () => { if (live) { kind = ui.pick().kind; remember(kind); net.send({ t: 'lock', kind }); } else if (browse) { browse = false; kind = ui.pick().kind; remember(kind); go('title'); lobby(); } else fresh(); }, choose: () => { browse = true; ui.browsing(true); go('select'); posed = 2.2; ui.about(card(kind)); }, tick: () => sound.play('tick', null, 0.16), resume: () => go('play'), again: fresh, leave: () => { const was = mode; browse = false; if (live || net.state === 'room' || net.state === 'joining') quit(); go('title'); if (was !== 'select') lobby(); }, looking: v => team.watch(v), team: { create: () => team.create(), join: c => team.join(c), leave: () => { team.leave(); if (party) stopSearch(); }, ready: () => { sound.wake(); team.ready(!team.mine.ready, settings.ranked); }, post: v => team.post(v), link: () => team.view && team.view.code }, card, profile: () => askProfile(myId), board: n => askBoard(myId, n), arena: id => net.send({ t: 'arena', id }), sideRoom: n => net.send({ t: 'side', n }), seat: i => net.send({ t: 'seat', i }),
+  ui.wire({ input, stage, play: () => { if (live) { kind = ui.pick().kind; remember(kind); net.send({ t: 'lock', kind }); } else if (browse) { browse = false; kind = ui.pick().kind; remember(kind); go('title'); lobby(); } else fresh(); }, choose: () => { browse = true; ui.browsing(true); go('select'); posed = 2.2; ui.about(card(kind)); }, tick: () => sound.play('tick', null, 0.16), resume: () => go('play'), again: fresh, leave: () => { const was = mode; browse = false; if (live || net.state === 'room' || net.state === 'joining') quit(); go('title'); if (was !== 'select') lobby(); }, looking: v => team.watch(v), team: { create: () => team.create(), join: c => team.join(c), leave: () => { team.leave(); if (party) stopSearch(); }, ready: () => { sound.wake(); team.ready(!team.mine.ready, settings.ranked); }, post: v => team.post(v), link: () => team.view && team.view.code }, card, profile: () => askProfile(myId), get account() { return account; }, board: n => askBoard(myId, n), arena: id => net.send({ t: 'arena', id }), sideRoom: n => net.send({ t: 'side', n }), seat: i => net.send({ t: 'seat', i }),
     play1: way => { if (way === 'find') { sound.wake(); search(); } else if (way === 'custom') net.create(); else { browse = false; ui.browsing(false); go('select'); posed = 2.2; ui.about(card(kind)); } }, join: c => net.join(c), stopFind: () => stopSearch(), whileWaiting: () => { foe = 'practice'; document.querySelector('[name=foe][value=practice]').checked = true; fresh(); }, botNow: () => { const n = settings.side; stopSearch(); foe = 'normal'; document.querySelector('[name=foe][value=normal]').checked = true; document.querySelector(`[name=sides][value="${n}"]`).checked = true; fresh(); }, ready: () => { const V = net.view; if (V.you === V.host) net.send({ t: 'start' }); else net.send({ t: 'ready', on: !V.seats[V.you].ready }); }, fill: v => net.send({ t: 'fill', level: v || null }), kick: i => net.send({ t: 'kick', seat: i }),
     rematch: () => { if (live) net.send({ t: 'again', on: true }); else fresh(); }, more: () => { if (net.view && net.view.kind === 'custom') { live = null; go('title'); lobby(); if (net.view.phase === 'room') { go('room'); ui.room(net.view); } else net.send({ t: 'room' }); } else { const was = party; quit(); go('title'); lobby(); if (was && team.on) { ui.show('team'); team.ready(true, settings.ranked); } else search(); } }, click: () => { sound.wake(); sound.play('click', null, 0.4); }, volumes: () => sound.volumes(), labels: () => hud.labels(), chosen: () => { const k = ui.pick().kind; if (k !== kind) { kind = k; if (!live) remember(k); lobby(live); if (live) net.send({ t: 'last', kind: k }); sound.play(SWING[k], null, 0.5); fx.flash(home[0], 1, home[1], 0.2, 0.05); } } });
 
@@ -136,6 +138,14 @@ async function start() {
   });
   // --- a team ---
   const stopSearch = () => { const was = party; party = null; net.leave(); ui.seeking(null); if (was && team.on) team.ready(false); };
+  /** Signing in and out, and the name. Whoever is looking for a match or in a team leaves it first, because the player changes. */
+  const account = {
+    async signin(token) { const r = await askAccount('signin', { token, id: myId, name: settings.name }); if (!r.id) throw new Error(r.why || 'no'); alone(); become(r.id); Object.assign(settings, { name: r.name, signed: true, entered: true }); save(); ui.named(); standing(); return r; },
+    async signout() { await askAccount('signout', { id: myId }).catch(() => {}); anew(); }, async forget() { const r = await askAccount('forget', { id: myId }); if (!r.ok) throw new Error('no'); anew(); },
+    guest() { settings.entered = true; save(); }, rename() { askAccount('name', { id: myId, name: settings.name }).catch(() => {}); },
+  };
+  function alone() { if (net.state !== 'idle') stopSearch(); if (team.on) team.leave(); }
+  function anew() { alone(); become(secret()); Object.assign(settings, { name: guestName(), signed: false, entered: false }); save(); ui.named(); standing(); go('title'); if (GOOGLE || args.has('menu')) ui.entry(); }
   const team = makeTeam(D, () => ({ name: settings.name, dev: input.kind, id: myId }), () => kind, {
     change: () => ui.team(team), search(p, ranked) { party = p; const front = first; first = false; if (net.state !== 'idle') net.leave(); party = p; search({ party: p, front, ranked }); },
     /** The teammate stopped, left or lost the line. */ stop() { if (party && net.state === 'queue') { party = null; net.leave(); ui.seeking(null); ui.news('Your teammate stopped the search.'); } },
@@ -198,6 +208,6 @@ async function start() {
 
   ui.progress(0.9, 'Warming up'); await new Promise(r => setTimeout(r, 0)); reset(); view.orbit(0); for (const k of KINDS) body[k].show(true); M.f.forEach((f, i) => men[i].update(f.m, f.m, 0, DT, f, D.fighters[f.kind].moves)); fx.dust(0, -5, 0, 1); fx.update(DT); cfx.all(true); await stage.warm(); cfx.all(false); portraits(); await ui.rehearse(KINDS.map(k => ({ ...card(k), tag: 'Bot, normal' }))); lobby(); stage.render(); ui.progress(1, 'Ready'); go('title'); requestAnimationFrame(t => { last = t; loop(t); }); ui.ready(); standing(); setTimeout(() => sound.build(), 300);
   const asked = (args.get('team') || '').toUpperCase(), clean = () => history.replaceState(null, '', location.pathname + (args.has('test') ? '?test' : '')); if (/^[2-9A-Z]{6}$/.test(asked)) { clean(); ui.show('team'); team.join(asked); } else if (team.back()) ui.show('team');
-  const invited = (args.get('room') || '').toUpperCase(); if (!net.back() && /^[2-9A-Z]{6}$/.test(invited)) { clean(); net.join(invited); }
+  const invited = (args.get('room') || '').toUpperCase(); const back = net.back(); if (!back && /^[2-9A-Z]{6}$/.test(invited)) { clean(); net.join(invited); } else if (!back && !team.on && !asked && !settings.entered && (GOOGLE || args.has('menu'))) ui.entry();
   if (args.has('test')) window.sf = { net, team, stage, get party() { return party; }, set others(v) { others = v; }, target, get names() { return names; }, get live() { return live; }, get me() { return me; }, at,  get M() { return M; }, get men() { return men; }, set foe(v) { foe = v; }, set kind(v) { kind = v; }, set rival(v) { rival = v; }, get rival() { return rival; }, get mode() { return mode; }, get locked() { return locked; }, set locked(v) { setLock(v); }, A, view, fx, input, sound, hud, go, frame, reset }; if (args.has('bench')) { await new Promise(r => setTimeout(r, 1200)); const R = await bench(); window.sfBench = R; ui.perf(true); ui.hold(Object.entries(R).map(([k, x]) => `${k} ${x}`).join('\n')); go('pause'); }
 }

@@ -55,6 +55,18 @@
   <nav><button class="plain" id="chars">Characters</button><button class="plain" data-page="market">Market</button><button class="plain" data-page="board">Leaderboard</button><button class="plain" data-open="options">Settings</button><button class="plain chip" data-page="account"><canvas width="96" height="96"></canvas><span><b id="chipname"></b><i>No rank yet</i></span><em></em></button></nav>
 </section>
 
+<section id="start" class="screen dim" hidden>
+  <h1>Storm<b>fist</b></h1>
+  <div id="startbox"><h2>How do you want to play?</h2>
+    <div class="gbox"></div>
+    <p class="small">Your points, rank and matches are saved to your account, on every device.</p>
+    <button id="asguest" class="plain">Play as guest</button>
+    <p class="small">You get a guest name. Progress stays in this browser. You can sign in later and keep it.</p>
+    <p class="gsay" role="status"></p>
+    <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></div>
+  <form id="namebox" hidden><h2>Choose your name</h2><label class="field">Your name in the game<input id="newname" maxlength="14" autocomplete="nickname" spellcheck="false" enterkeyhint="done"></label><p class="small">Other players see this name. You can change it in your profile.</p><button class="main">Continue</button></form>
+</section>
+
 <section id="page" class="screen dim" hidden>
   <h2 id="pagehead"></h2>
   <p id="pagetext"></p>
@@ -62,7 +74,8 @@
     <div class="phead"><canvas width="96" height="96"></canvas><div><b id="pname"></b><span id="psay" role="status"></span></div><button id="rename" class="plain">Change name</button></div>
     <div class="pcards" id="pcards"></div>
     <h3>Match history</h3><ol id="phist"></ol>
-    <p class="small">You play as a guest. All of this belongs to this browser and is lost if you clear its data. Signing up comes later.</p>
+    <h3>Account</h3><p class="small" id="asay"></p><div class="gbox"></div><p class="gsay" role="status"></p>
+    <div class="arow"><button id="signout" class="plain">Sign out</button><button id="forget" class="plain">Delete my data</button><a href="privacy.html" target="_blank" rel="noopener">Privacy</a></div>
   </div>
   <label class="field" id="namerow">Your name<input id="myname" maxlength="14" autocomplete="nickname" spellcheck="false" enterkeyhint="done"></label>
   <div id="boardbox" hidden><fieldset class="pick two"><legend>Leaderboard for</legend><label><input type="radio" name="bside" value="1" checked><b>1v1</b></label><label><input type="radio" name="bside" value="2"><b>2v2</b></label></fieldset><div id="blist" tabindex="0"><table id="btable"><thead><tr><th></th><th>Player</th><th>Rank</th><th>Wins</th><th>Points</th></tr></thead><tbody></tbody></table></div><p id="bnote" role="status"></p></div>

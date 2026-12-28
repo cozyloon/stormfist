@@ -48,3 +48,9 @@ Only matches from Find match count. The server decides the points, and stores th
 - The profile page (your name, top right) shows both ranks, totals and the last 20 matches from Find match. Only the browser that holds the key can read it.
 - Players who choose a battleground in Find match only meet players who chose the same one or Random.
 - `ARENA=harbour node tests/online-server.mjs 8110` starts a local server that always picks one battleground (`temple`, `harbour` or `quarry`).
+
+## Signing in with Google
+
+- Put the client ID from Google Cloud Console into `GOOGLE` in `js/config.js`. It is public. While it is empty, everybody is a guest and the start menu is not shown (add `?menu` to the address to see it).
+- The server checks Google's token itself (`server/google.js`) and stores only a fingerprint of the Google account number. No client secret is needed.
+- `FAKE=1 node tests/online-server.mjs 8117` runs a local server that stands in for Google, for tests.

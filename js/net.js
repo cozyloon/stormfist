@@ -7,6 +7,8 @@ const store = (KEEP, long) => ({ recall() { try { const s = JSON.parse(sessionSt
 /** Points and ranks. id: the secret that says who this player is. */
 const ask = (path, m) => fetch((SERVER || '') + path, { method: 'POST', body: JSON.stringify(m) }).then(r => (r.ok ? r.json() : Promise.reject(new Error('no answer'))));
 export const askProfile = id => ask('/api/profile', { id });
+/** what: signin, signout, name or forget. */
+export const askAccount = (what, m) => ask('/api/' + what, m);
 export const askBoard = (id, mode) => ask('/api/board', { id, mode });
 /** One line that only listens, says hello, and shows now and then that it is still there. */
 export function listen(path, hello, take, ended) { const w = new WebSocket(base() + path); let t = 0; w.onopen = () => { w.send(JSON.stringify(hello)); t = setInterval(() => w.readyState === 1 && w.send('ping'), 25000); }; w.onmessage = e => { try { take(JSON.parse(e.data)); } catch { /* the answer to a ping */ } }; w.onclose = () => { clearInterval(t); ended(); }; return { send: m => w.readyState === 1 && w.send(JSON.stringify(m)), close() { w.onclose = null; clearInterval(t); w.close(1000); } }; }

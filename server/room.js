@@ -7,7 +7,7 @@ import { round, packInputs, unpackInputs, freeze, mark, stamp, GRACE, AHEAD, NON
 
 // Seats 0 and 2 are one team, 1 and 3 the other. A room of the kind "team" is not a match: two people meet in it before they search together.
 export const KINDS = ['fire', 'water', 'earth', 'air'], PICK = 20000, SHOW = 3200, AWAY = 20000, QUIET = 2000, OLD = 90000, STAY = 90000;
-export const cleanName = n => String(n ?? '').normalize('NFKC').replace(/[^\p{L}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Guest';
+export const cleanName = n => String(n ?? '').normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Guest';
 const robot = level => ({ name: 'Bot, ' + LEVELS[level].name.toLowerCase(), dev: 'bot', bot: level, on: true, ready: true, token: '' }), seatOf = (m, i, n) => { const j = m.seat === undefined ? 1 - i : m.seat; return Number.isInteger(j) && j >= 0 && j < n && j !== i ? j : -1; };
 const HOLD = 15; // steps for which the last buttons are repeated when nothing arrives
 

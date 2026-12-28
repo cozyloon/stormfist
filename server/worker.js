@@ -5,12 +5,16 @@ import data from '../data/battlegrounds.json';
 import D from '../data/combat.json';
 import { hostRoom, hostQueue, makeCode } from './lines.js';
 import { makeRanks, sqlStore } from './ranks.js';
+import { makeGoogle } from './google.js';
+import { PATHS, answer } from './api.js';
+import { GOOGLE } from '../js/config.js';
 const bytes = n => crypto.getRandomValues(new Uint8Array(n)), now = () => Date.now();
 
+const google = makeGoogle({ client: GOOGLE, now });
 const ledger = env => env.RANKS.get(env.RANKS.idFromName('all'));
 export default {
   async fetch(req, env) {
-    const path = new URL(req.url).pathname; if (path === '/api/up') return Response.json({ ok: true }); if ((path === '/api/board' || path === '/api/profile') && req.method === 'POST') { let m = null; try { m = JSON.parse((await req.text()).slice(0, 200)); } catch { /* not ours */ } return Response.json(path === '/api/profile' ? await ledger(env).profile(m && m.id) : await ledger(env).board(m && m.id, m && m.mode)); } if (req.headers.get('Upgrade') !== 'websocket') return new Response('Not found', { status: 404 });
+    const path = new URL(req.url).pathname; if (path === '/api/up') return Response.json({ ok: true }); if (PATHS.includes(path) && req.method === 'POST') return Response.json(await answer(path, await req.text(), ledger(env), google)); if (req.headers.get('Upgrade') !== 'websocket') return new Response('Not found', { status: 404 });
     if (path === '/api/queue') return env.QUEUE.get(env.QUEUE.idFromName('all')).fetch(req);
     if (path === '/api/room/new' || path === '/api/team/new') { for (let k = 0; k < 5; k++) { const code = makeCode(bytes), room = env.ROOM.get(env.ROOM.idFromName(code)); if (await room.open(code, path === '/api/team/new' ? 'team' : 'custom', null)) return room.fetch(req); } return new Response('Busy', { status: 503 }); }
     const m = /^\/api\/room\/([2-9A-HJKMNP-Z]{6})$/.exec(path); return m ? env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(req) : new Response('Not found', { status: 404 });
@@ -41,5 +45,9 @@ export class Ranks extends DurableObject {
   report(m) { return this.ranks.report(m); }
   gate(id, mode) { return this.ranks.gate(id, mode); }
   profile(id) { return this.ranks.profile(id); }
+  signin(key, id, name) { return this.ranks.signin(key, id, name); }
+  signout(id) { return this.ranks.signout(id); }
+  rename(id, name) { return this.ranks.rename(id, name); }
+  forget(id) { return this.ranks.forget(id); }
   board(id, mode) { return this.ranks.board(id, mode); }
 }
