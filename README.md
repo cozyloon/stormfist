@@ -65,4 +65,4 @@ Only matches from Find match count. The server decides the points, and stores th
 - Every open page keeps one line to the Durable Object `Crowd` (`server/crowd.js`), which tells all of them how many are online as it changes.
 - The menu shows the chosen battleground behind the fighter (`backdrop` in `js/main.js`).
 - The loading screen's pictures in `art/` are screenshots of this game. Its movement is all CSS, so it goes on while the game is built.
-- `cozyloon.github.io/stormfist` only forwards to the game. The page is in the branch `gh-pages`.
+- `cozyloon.github.io/stormfist` (GitHub Pages, from `main`) only forwards to the game: see the first script in `index.html`.
