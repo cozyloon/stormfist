@@ -27,12 +27,12 @@ export async function makeStage(canvas, { want = 'auto', progress = () => {}, on
 
   let lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }); canvas.addEventListener('webglcontextrestored', () => { lost = false; sky.restore(); size(); });
   return {
-    renderer, scene, camera, A, T, sky, arenas: data.arenas.map(({ id, name }) => ({ id, name })), get place() { return now.place; }, gov, info, built, get post() { return post; }, get q() { return q; }, get auto() { return auto; }, get lost() { return lost; }, get size() { return [Math.round(W * px), Math.round(H * px)]; }, resize: size,
+    renderer, scene, camera, A, T, sky, arenas: data.arenas.map(({ id, name }) => ({ id, name })), get place() { return now.place; }, gov, info, built, get post() { return post; }, get q() { return q; }, get auto() { return auto; }, get lost() { return lost || renderer.getContext().isContextLost(); }, get size() { return [Math.round(W * px), Math.round(H * px)]; }, resize: size,
     /** The ground for so many fighters on each side. The larger one is only built when somebody first needs it. */
     ground(side, use = true, id = now.id) { const g = grounds[id + side] ||= (() => { const A = makeArena(data, id, side), place = id === 'temple' ? makeTemple(scene, A, T, q) : makePlace(id, scene, A, T, q); place.show(false); return { A, place, id }; })(); if (use && now !== g) { const other = now.id !== id; now.place.show(false); now = g; g.place.show(true); if (other) { sky.mood(id); renderer.toneMappingExposure = sky.exposure; if (post) post.C.exposure.value = sky.exposure; } sky.reach(side > 1 ? 1.25 : 1); } return g.A; },
     choose(name) { auto = !TIERS[name]; gov.set(1); gov.reset(); setTier(auto ? guess(renderer.getContext()) : name); },
     /** Build every shader before the first picture, for the surface it will really be drawn to. */
-    async warm() { if (!renderer.compileAsync) return; renderer.setRenderTarget(q.post ? post.target : null); const p = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await Promise.all([p, q.post ? post.warm() : 0]); },
+    async warm() { if (!renderer.compileAsync || lost || renderer.getContext().isContextLost()) return; const gone = new Promise(r => canvas.addEventListener('webglcontextlost', r, { once: true })); /* if the chip lets go meanwhile, nothing would ever answer */ renderer.setRenderTarget(q.post ? post.target : null); const p = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); await Promise.race([gone, Promise.all([p, q.post ? post.warm() : 0])]); },
     render() { if (lost) return; renderer.info.reset(); if (q.post) post.render(scene, camera); else { renderer.setRenderTarget(null); renderer.render(scene, camera); } info.calls = renderer.info.render.calls; info.tris = renderer.info.render.triangles; },
   };
 }
