@@ -1,6 +1,6 @@
 // The queue for random opponents, one against one or two against two, and the list of players who look for a teammate.
 import { cleanName, KINDS } from './room.js';
-const hand = d => (d === 'touch' ? 'touch' : d === 'pad' ? 'pad' : 'keys'), sort = d => (d === 'touch' ? 'touch' : 'computer');
+const WAIT = 30e3 /* after this long, skill does not matter */, hand = d => (d === 'touch' ? 'touch' : d === 'pad' ? 'pad' : 'keys'), sort = d => (d === 'touch' ? 'touch' : 'computer');
 
 /** on.send(id, message), on.shut(id), on.room(code, tokens) opens a room and returns a promise. */
 export function makeQueue({ version, now, code, token, on, arenas = [] }) {
@@ -14,26 +14,29 @@ export function makeQueue({ version, now, code, token, on, arenas = [] }) {
   const ground = u => { const G = [...new Set(u.ids.map(i => wait.get(i).ground).filter(Boolean))]; return G.length === 1 ? G[0] : ''; };
   /** "Same kind of device only" counts between strangers. Teammates chose each other. */
   const fits = (a, b) => (!ground(a) || !ground(b) || ground(a) === ground(b)) && a.ids.every(i => b.ids.every(j => { const p = wait.get(i), q = wait.get(j); return !p.same && !q.same || sort(p.dev) === sort(q.dev); }));
-  /** The first units, in order of waiting, that fill every place and suit each other. */
+  /** How far apart in skill two units may be. It grows while they wait, and after half a minute anybody will do. Whoever was left behind has waited enough. */
+  const skill = u => u.ids.reduce((a, i) => a + wait.get(i).skill, 0) / u.ids.length, near = (a, b) => { const t = a.front || b.front ? WAIT : now() - Math.min(a.since, b.since); return t >= WAIT || Math.abs(skill(a) - skill(b)) <= 150 + t * 0.02; };
+  /** Units that fill every place and suit each other. Whoever waits longest chooses first, and gets those of the closest skill. */
   function choose(L, places) {
-    let tries = 4000; const go = (from, got, n) => { if (n === places) return got; for (let k = from; k < L.length && tries-- > 0; k++) { const u = L[k]; if (n + u.ids.length <= places && got.every(g => fits(g, u))) { const r = go(k + 1, [...got, u], n + u.ids.length); if (r) return r; } } return null; };
-    return go(0, [], 0);
+    let tries = 4000; const go = (L, from, got, n) => { if (n === places) return got; for (let k = from; k < L.length && tries-- > 0; k++) { const u = L[k]; if (n + u.ids.length <= places && got.every(g => fits(g, u) && near(g, u))) { const r = go(L, k + 1, [...got, u], n + u.ids.length); if (r) return r; } } return null; };
+    for (let i = 0; i < L.length; i++) { const u = L[i], s = skill(u), r = go(L.slice(i + 1).map(x => [x, Math.abs(skill(x) - s)]).sort((a, b) => a[1] - b[1]).map(x => x[0]), 0, [u], u.ids.length); if (r) return r; } return null;
   }
-  /** Who gets which seat: 0 and 2 against 1 and 3. A team stays together; strangers are dealt out in turn. */
-  function seats(got, places) { if (places === 2) return got.map(u => u.ids[0]); const two = got.filter(u => u.ids.length === 2), one = got.filter(u => u.ids.length === 1).map(u => u.ids[0]), A = two[0] ? two[0].ids : [one[0], one[3]], B = two[1] ? two[1].ids : two[0] ? [one[0], one[1]] : [one[1], one[2]]; return [A[0], B[0], A[1], B[1]]; }
+  /** Who gets which seat: 0 and 2 against 1 and 3. A team stays together. Of four strangers the best and the weakest play together. */
+  function seats(got, places) { if (places === 2) return got.map(u => u.ids[0]); const two = got.filter(u => u.ids.length === 2), one = got.filter(u => u.ids.length === 1).map(u => u.ids[0]).sort((a, b) => wait.get(b).skill - wait.get(a).skill), A = two[0] ? two[0].ids : [one[0], one[3]], B = two[1] ? two[1].ids : two[0] ? [one[0], one[1]] : [one[1], one[2]]; return [A[0], B[0], A[1], B[1]]; }
   async function pair() {
     for (const [mode, ranked] of [[1, false], [2, false], [1, true], [2, true]]) for (;;) {
       const got = choose(units(mode, ranked), mode * 2); if (!got) break; const want = got.map(ground).find(Boolean) || '', S = seats(got, mode * 2), P = S.map(id => wait.get(id)); S.forEach(id => wait.delete(id)); const c = code(), T = S.map(() => token());
       try { await on.room(c, T, { ground: want, ids: P.map(p => p.id), ranked, ranks: P.map(p => p.rank) }); } catch { S.forEach((id, i) => wait.set(id, P[i])); return; }
       S.forEach((id, i) => { on.send(id, { t: 'found', code: c, token: T[i], name: P[i ^ 1].name }); on.shut(id, 'found'); });
     }
+    if (wait.size > 1 && [...wait.values()].some(p => now() - p.since < WAIT + 5e3)) on.later?.(5e3); // time alone can make two of them suit each other
   }
   return {
     get size() { return wait.size; }, wait,
     /** Returns null, or a reason why not. */
-    join(id, m, rank = null) {
+    join(id, m, rank = null, skill = 1000) {
       if (m.v !== version) return 'old'; const mode = m.mode === 2 ? 2 : 1, party = mode === 2 && typeof m.party === 'string' && /^[0-9a-f]{32}$/.test(m.party) ? m.party : ''; if (party && [...wait.values()].filter(p => p.party === party).length > 1) return 'none'; const mate = party && [...wait.values()].find(p => p.party === party); if (mate && rank && mate.rank && rank.tier >= 0 && mate.rank.tier >= 0 && Math.abs(rank.tier - mate.rank.tier) > 2) return 'rankfar';
-      wait.set(id, { name: cleanName(m.name), dev: hand(m.dev), since: now(), front: m.front ? 1 : 0, mode, party, same: !!m.same, ground: arenas.includes(m.ground) ? m.ground : '', ranked: !!rank, rank, id: typeof m.id === 'string' ? m.id.slice(0, 32) : '' }); on.send(id, { t: 'waiting' }); return null;
+      wait.set(id, { name: cleanName(m.name), dev: hand(m.dev), since: now(), front: m.front ? 1 : 0, mode, party, same: !!m.same, ground: arenas.includes(m.ground) ? m.ground : '', ranked: !!rank, rank, skill, id: typeof m.id === 'string' ? m.id.slice(0, 32) : '' }); on.send(id, { t: 'waiting' }); return null;
     },
     pair, drop(id) { wait.delete(id); },
   };

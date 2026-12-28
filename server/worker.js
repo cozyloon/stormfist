@@ -37,13 +37,16 @@ export class Room extends Lines {
   open(code, kind, tokens, o) { return this.host.open(code, kind, tokens, o); }
 }
 export class Queue extends Lines {
-  constructor(ctx, env) { super(ctx, env); this.host = hostQueue({ D, now, bytes, lines: ctx.getWebSockets().map(line), make: (code, T, o) => env.ROOM.get(env.ROOM.idFromName(code)).open(code, 'random', T, o), gate: (id, mode) => ledger(env).gate(id, mode), arenas: data.arenas.map(a => a.id) }); }
+  constructor(ctx, env) { super(ctx, env); this.host = hostQueue({ D, now, bytes, lines: ctx.getWebSockets().map(line), make: (code, T, o) => env.ROOM.get(env.ROOM.idFromName(code)).open(code, 'random', T, o), gate: (id, mode) => ledger(env).gate(id, mode), skill: (id, mode) => ledger(env).skill(id, mode).catch(() => 1000), later: ms => { ctx.storage.setAlarm(Date.now() + ms); }, arenas: data.arenas.map(a => a.id) }); }
+  alarm() { return this.host.again(); }
 }
 /** One object that keeps everybody's points and ranks. */
 export class Ranks extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.ranks = makeRanks({ db: sqlStore(ctx.storage.sql), now }); }
   report(m) { return this.ranks.report(m); }
   gate(id, mode) { return this.ranks.gate(id, mode); }
+  skill(id, mode) { return this.ranks.skill(id, mode); }
+  country(id, c) { return this.ranks.country(id, c); }
   profile(id) { return this.ranks.profile(id); }
   signin(key, id, name) { return this.ranks.signin(key, id, name); }
   signout(id) { return this.ranks.signout(id); }

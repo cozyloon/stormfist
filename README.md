@@ -54,3 +54,8 @@ Only matches from Find match count. The server decides the points, and stores th
 - Put the client ID from Google Cloud Console into `GOOGLE` in `js/config.js`. It is public. While it is empty, everybody is a guest and the start menu is not shown (add `?menu` to the address to see it).
 - The server checks Google's token itself (`server/google.js`) and stores only a fingerprint of the Google account number. No client secret is needed.
 - `FAKE=1 node tests/online-server.mjs 8117` runs a local server that stands in for Google, for tests.
+
+## Flags and fair opponents
+
+- Players choose a country in their profile. The flags are drawn in code (`js/flags.js`).
+- Find match pairs players of similar skill first. The allowed gap grows while they wait, and after 30 seconds anybody will do (`near` in `server/queue.js`). The skill score is never shown.
