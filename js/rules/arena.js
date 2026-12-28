@@ -2,11 +2,12 @@
 // and only + - * / and sqrt, which every browser rounds the same way.
 
 /** boxes: {box, x0, x1, z0, z1, y0, y1}   posts: {x, z, r, y0, y1}   zones: {k, x, z, r} or {k, x0, x1, z0, z1} */
-export function makeArena(data, id) {
-  const def = data.arenas.find(a => a.id === id), A = { id, name: def.name, half: data.field / 2, starts: data.starts, solids: [], zones: [], items: [] };
+/** side: fighters on each side. Two against two has more ground round the edge. */
+export function makeArena(data, id, side = 1) {
+  const def = data.arenas.find(a => a.id === id), big = side > 1, A = { id, side, name: def.name, half: (big ? data.outer : data.field) / 2, storm: big ? 40 : 31, starts: big ? data.starts2 : data.starts, solids: [], zones: [], items: [] };
   const box = (x, z, w, d, y0, y1, k) => A.solids.push({ id: A.solids.length, box: true, k, x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0, y1 });
   const post = (x, z, r, y0, y1, k) => A.solids.push({ id: A.solids.length, box: false, k, x, z, r, y0, y1 });
-  for (const half of def.items) for (const sign of half.once ? [1] : [1, -1]) {
+  for (const half of big ? def.items.concat(def.more || []) : def.items) for (const sign of half.once ? [1] : [1, -1]) {
     const i = { ...half, x: half.x * sign, z: half.z * sign, sign }; A.items.push(i);
     if (i.k === 'wall' || i.k === 'crate') box(i.x, i.z, i.w, i.d, 0, i.h, i.k);
     else if (i.k === 'high') {

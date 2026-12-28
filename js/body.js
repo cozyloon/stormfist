@@ -23,7 +23,8 @@ export const LOOKS = { fire: { skin: '#96684c', hair: '#1d1311', eye: '#8a4a1a',
 const SCARF = [[0.045, 1.455, -0.085], [0.05, 1.30, -0.17], [0.05, 1.10, -0.18], [0.05, 0.90, -0.18]], SCARF_END = [0.05, 0.68, -0.18];
 
 /** like: another body of the same fighter, whose shape is used again. Its trim is then a pale silver, to tell the two apart. */
-export function buildFighter(kind, q, like = null) {
+/** only: just the shape, to dress a figure in more or less detail. */
+export function buildFighter(kind, q, like = null, only = false) {
   const L = Object.fromEntries(Object.entries(LOOKS[kind]).map(([k, v]) => [k, typeof v === 'string' ? lin(v) : v])), V = [], C = (b, a, c, r0, r1, col, o) => V.push(vol(b, a, c, r0, r1, col, { m: 1, k: 0.02, bias: 0.004, ...o })), K = (b, a, c, r0, r1, o) => V.push(vol(b, a, c, r0, r1, L.skin, o)), T = (i, x, y, z) => add(J[i], [x, y, z]), f = 0.92, gi = L.girth || 1, ar = L.arm || 1;
   const finish = geometry => { const own = { trim: { value: new THREE.Color(...(like ? [0.62, 0.66, 0.70] : L.trim)) }, ice: { value: 0 }, hit: { value: 0 } }, rig = makeRig(geometry, L.scarf ? JOINTS.map((p, i) => (i >= 21 && i <= 24 ? SCARF[i - 21] : p)) : JOINTS, bodyMaterial(own)); rig.own = own; rig.chains = L.scarf ? [{ bones: [21, 22, 23, 24], end: SCARF_END, from: 2, cape: 1 }, CHAINS[1], CHAINS[2]] : CHAINS.filter(c => c.from !== 4 || !L.coat && !L.bare); return rig; }; if (like) return finish(like.mesh.geometry);
   // trunk: jacket over a dark vest, short skirt of the jacket, sash
@@ -78,7 +79,7 @@ export function buildFighter(kind, q, like = null) {
   }
   const eye = s => ball(4, add(h, [s * 0.0305, 0.083, 0.0768]), 0.0138, [0.6, 0.57, 0.54]);
   const geometry = join([body, sash, skirt, meshVolumes(S5, q.hq ? 0.0095 : 0.017, { skin: 0.02 }), ...(TR.length ? [meshVolumes(TR, q.hq ? 0.0075 : 0.013, { skin: 0.02 })] : []), meshVolumes(H, q.face, { skin: 0.02 }), meshVolumes(G, q.face * 1.5, { skin: 0.03 }), eye(1), eye(-1)]);
-  return finish(geometry);
+  return only ? geometry : finish(geometry);
 }
 /** A closed strip of cloth round the hips. rows: [half width, half depth, height]; leg(t) is how far a row follows the thigh on its side. */
 function band(rows, n, col, fold, leg, g = 1) {

@@ -1,6 +1,6 @@
 // Joins the rooms and the queue to real connections. A line is { send(data), close(code, why), seat }, whatever the server runs on.
 import { makeRoom } from './room.js';
-import { makeQueue } from './queue.js';
+import { makeQueue, makeBoard } from './queue.js';
 import { stamp } from '../js/rules/wire.js';
 const LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', TICK = 50, MOST = 140;
 const pick = (n, bytes) => Array.from(bytes(n), b => LETTERS[b % LETTERS.length]).join(''); // 31 letters: close enough to even for a room code
@@ -10,8 +10,8 @@ const parse = s => { try { const m = JSON.parse(s); return m && typeof m === 'ob
 const flood = (l, now) => { if (now - (l.from || 0) > 1000) { l.from = now; l.n = 0; } return ++l.n > MOST; };
 
 export function hostRoom({ data, D, now, random, save, wipe, saved = null, lines = [], log = () => {} }) {
-  const seats = [null, null]; for (const l of lines) if (l.seat >= 0) seats[l.seat] = l; let timer = null, room = make(saved, seats.map((l, i) => (l ? i : -1)).filter(i => i >= 0));
-  function make(s, live) { return makeRoom({ data, D, now, random, saved: s, live, on: { send: (i, m) => seats[i] && put(seats[i], m), shut: (i, why) => { const l = seats[i]; seats[i] = null; if (l) { l.seat = -1; l.close(1000, why); } }, keep: save, over: log } }); }
+  let seats = [null, null]; for (const l of lines) if (l.seat >= 0) seats[l.seat] = l; let timer = null, room = make(saved, seats.reduce((L, l, i) => (l ? [...L, i] : L), []));
+  function make(s, live) { return makeRoom({ data, D, now, random, saved: s, live, on: { send: (i, m) => seats[i] && put(seats[i], m), shut: (i, why) => { const l = seats[i]; seats[i] = null; if (l) { l.seat = -1; l.close(1000, why); } }, order: L => { seats = L.map(o => (o < 0 ? null : seats[o] || null)); seats.forEach((l, i) => { if (l && l.seat !== i) { l.seat = i; if (l.mark) l.mark(i); } }); }, keep: save, over: log } }); }
   if (saved) room.broken();
   function beat() { if (room.busy && !timer) timer = setInterval(() => { room.tick(); rest(); }, TICK); }
   function rest() { if (timer && !room.busy) { clearInterval(timer); timer = null; } if (room.dead) { wipe(); room = make(null, []); } }
@@ -27,12 +27,12 @@ export function hostRoom({ data, D, now, random, save, wipe, saved = null, lines
   };
 }
 
-/** make(code, tokens) opens a room somewhere and answers true, or false when that code is taken. */
+/** Find match, and the list of players who look for a teammate. make(code, tokens) opens a room somewhere and answers true, or false when that code is taken. */
 export function hostQueue({ D, now, bytes, make, lines = [] }) {
-  const at = new Map(), ids = new Map(); let n = 0; const q = makeQueue({ version: stamp(D), now, code: () => makeCode(bytes), token: () => makeToken(bytes), on: { send: (id, m) => at.get(id) && put(at.get(id), m), shut: id => { const l = at.get(id); at.delete(id); if (l) { ids.delete(l); l.close(1000, 'found'); } }, room: async (c, T) => { if (!await make(c, T)) throw new Error('taken'); } } });
-  const add = (l, who) => { const id = ++n; ids.set(l, id); at.set(id, l); return id; }; for (const l of lines) if (l.who) q.wait.set(add(l), l.who);
+  const at = new Map(), ids = new Map(); let n = 0; const send = (id, m) => at.get(id) && put(at.get(id), m), board = makeBoard({ version: stamp(D), now, on: { send } }), q = makeQueue({ version: stamp(D), now, code: () => makeCode(bytes), token: () => makeToken(bytes), on: { send, shut: id => { const l = at.get(id); at.delete(id); if (l) { ids.delete(l); l.close(1000, 'found'); } }, room: async (c, T) => { if (!await make(c, T)) throw new Error('taken'); } } });
+  const add = (l, who) => { const id = ++n; ids.set(l, id); at.set(id, l); return id; }; for (const l of lines) if (l.who) (l.who.board ? board.at : q.wait).set(add(l), l.who);
   return {
-    get size() { return q.size; }, async message(l, d) { if (flood(l, now()) || typeof d !== 'string' || d.length > 600) return; const m = parse(d); if (!m || m.t !== 'hi' || ids.has(l)) return; const id = add(l), no = q.join(id, m); if (no) { put(l, { t: 'bye', why: no }); this.closed(l); l.close(1000, no); return; } if (l.keep) l.keep(q.wait.get(id)); await q.pair(); },
-    closed(l) { const id = ids.get(l); if (id) { ids.delete(l); at.delete(id); q.drop(id); } },
+    get size() { return q.size; }, async message(l, d) { if (flood(l, now()) || typeof d !== 'string' || d.length > 600) return; const m = parse(d); if (!m) return; if (ids.has(l)) { if (m.t === 'post') { const p = board.post(ids.get(l), m); if (p && l.keep) l.keep({ ...p, board: 1 }); } return; } if (m.t !== 'hi') return; const id = add(l), no = (m.board ? board : q).join(id, m); if (no) { put(l, { t: 'bye', why: no }); this.closed(l); l.close(1000, no); return; } if (m.board) { if (l.keep) l.keep({ ...board.at.get(id), board: 1 }); return; } if (l.keep) l.keep(q.wait.get(id)); await q.pair(); },
+    closed(l) { const id = ids.get(l); if (id) { ids.delete(l); at.delete(id); q.drop(id); board.drop(id); } },
   };
 }

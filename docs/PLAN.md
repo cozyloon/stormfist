@@ -134,6 +134,15 @@ Extra abilities. Slot 1 costs 25 chi and slot 2 costs 35, like the starting ones
 - A player who drops has 20 seconds in total to come back.
 - Known limit: a changed game could see the other player's buttons up to 150 ms before they show on screen.
 
+Two against two, since stage 5:
+
+- Fighters 1 and 3 are one team, 2 and 4 the other. When a player drops, all four wait; if that player does not come back, their team loses.
+- A team of two is made before searching: by code, by link, or from the list of players who look for a teammate. A player alone is paired with others.
+- Teammates see each other's choice and cannot take the same character. Whoever locks in first has it. The server checks this.
+- Teammates' elements combine, for example fire into a vortex. The numbers are under `mixes` in `data/combat.json`.
+
+**Agreed for stage 7:** the leaderboard lists everybody who has played, with player name and points. The server decides the points, never the game in the browser.
+
 The measurements behind the decision:
 
 I measured Supabase from this computer, with two test players and 400 messages.

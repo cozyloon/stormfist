@@ -3,8 +3,8 @@ import { THREE, U, mat, shader, Mesh3, lin } from './gfx.js';
 import { rng, clamp, smooth, ridge, fbm, noise, lerp } from './math.js';
 
 const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
-export function makeTemple(scene, A, T, q) {
-  const root = new THREE.Group(), r = rng(4), H = A.half; scene.add(root); CRAG = q.name === 'low' ? [15, 12] : [26, 18];
+export function makeTemple(scene, A, T, q) { // A.side: the larger ground of two against two has the same middle and more round it
+  const root = new THREE.Group(), r = rng(4), H = A.half; scene.add(root); const less = q.name === 'low' && A.side === 2; CRAG = less ? [11, 9] : q.name === 'low' ? [15, 12] : [26, 18];
   const add = (m, material, { cast = true, receive = true } = {}) => { const o = new THREE.Mesh(m.build ? m.build() : m, material); o.castShadow = cast; o.receiveShadow = receive; o.matrixAutoUpdate = false; root.add(o); return o; };
   const low = 'float hAO = mix(.62, 1., smoothstep(0., .55, vW.y)); diffuseColor.rgb *= hAO; vec4 bigN = texture2D(uNoise, vW.xz*.045 + vW.y*.05); diffuseColor.rgb *= .84 + .32*bigN.r;';
   const M = {
@@ -19,6 +19,7 @@ export function makeTemple(scene, A, T, q) {
     cloth: mat({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }, { key: 'flag', vHead: 'attribute float aSway;', vPos: 'transformed += vec3(sin(uTime*2.3 + position.y*2.2 + position.x*.7)*.16, 0., cos(uTime*1.9 + position.y*1.7 + position.z*.7)*.20)*aSway;', fColor: 'float wv = sin(vW.y*420.)*sin((vW.x + vW.z)*420.); diffuseColor.rgb *= .93 + wv*.05;' }),
   };
   const P = new Mesh3(), B = new Mesh3(), RL = new Mesh3(), W = new Mesh3(), RF = new Mesh3(), Z = new Mesh3(), K = new Mesh3(), K2 = new Mesh3(), F = new Mesh3(), white = [1, 1, 1], red = lin('#a8331f'), dark = lin('#3a2219'), gold = lin('#e2b04a');
+  if (less) { const turn = Z.lathe; Z.lathe = (p, n = 16, m) => turn.call(Z, p, Math.max(6, Math.round(n * 0.55)), m); }
 
   // floor, darker where it meets things
   const solid = A.solids.filter(o => o.y0 === 0), gap = (x, z) => Math.min(...solid.map(o => o.box ? Math.hypot(Math.max(o.x0 - x, 0, x - o.x1), Math.max(o.z0 - z, 0, z - o.z1)) : Math.hypot(x - o.x, z - o.z) - o.r), H + 0.3 - Math.max(Math.abs(x), Math.abs(z)));
@@ -75,13 +76,13 @@ export function makeTemple(scene, A, T, q) {
   const E = H + 2.4; for (const [x, z] of [[-E, -E], [E, E], [E, -E], [-E, E], [-E / 3, E], [E / 3, E], [-E / 3, -E], [E / 3, -E], [E, -E / 3], [E, E / 3], [-E, -E / 3], [-E, E / 3]]) { W.paint(dark); W.tube([[x, -0.45, z, 0.09], [x, 7.6, z, 0.05]], 8, { cap: true }); Z.lathe([[0, 0.3], [0.09, 0.2], [0.05, 0.05], [0.08, 0]], 8, new THREE.Matrix4().makeTranslation(x, 7.6, z)); W.box(x + 0.3, 7.35, z, 0.95, 0.05, 0.05, null, 1); const c = lin(['#b8472a', '#d99a3a', '#2f6d78', '#e6dcc4'][(Math.abs(x) + Math.abs(z) * 3 | 0) % 4]), n = 12; F.paint(c); for (let i = 0; i < n; i++) { const y0 = 7.3 - i * 0.42, y1 = y0 - 0.42, s0 = (i / n) * 1.6, s1 = ((i + 1) / n) * 1.6; F.sheet([x + 0.08, y1, z], [x + 0.72, y1, z], [x + 0.72, y0, z], [x + 0.08, y0, z], [0, 0, 1, 1], [s1 * 0.5, s1, s0, s0 * 0.5]); } }
   mountains(add);
 
-  add(P, M.paving); add(B, M.block); add(RL, M.relief, { cast: false }); add(W, M.wood); add(RF, M.roof); add(Z, M.bronze); add(K, M.rock); add(K2, M.rock, { cast: false }); add(F, M.cloth);
+  add(P, M.paving, { cast: !less }); add(B, M.block); add(RL, M.relief, { cast: false }); add(W, M.wood); add(RF, M.roof); add(Z, M.bronze); add(K, M.rock, { cast: !less }); add(K2, M.rock, { cast: false }); add(F, M.cloth);
   add(N2, mat({ map: T.pine, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 0.9 }, { key: 'pine', vHead: 'attribute float aSway;', vPos: 'transformed.xz += sin(uTime*1.3 + position.x + position.y)*.05*aSway;', fNormal: 'normal = normalize(mix(normal, (viewMatrix*vec4(0.,1.,0.,0.)).xyz, .55));' }));
 
   // water, flames and wind are drawn last
   for (const w of waters) { const g = new THREE.CircleGeometry(w.r + 0.03, 40).rotateX(-Math.PI / 2), o = add(g, mat({ color: 0x1d4a52, roughness: 0.06, metalness: 0.1 }, { key: 'basin', fNormal: 'vec2 wp = vW.xz*1.3; vec3 wn = texture2D(uNoise, wp*.35 + uTime*.02).rgb + texture2D(uNoise, wp*.6 - uTime*.027).rgb - 1.; normal = normalize(normal + mat3(viewMatrix)*vec3(wn.x, 0., wn.y)*.28);' }), { cast: false }); o.position.set(w.x, 0.035, w.z); o.updateMatrix(); }
   const fire = flameField(flames); scene.add(fire); const wind = windField(winds); scene.add(wind);
-  return { root, flames, winds, waters };
+  const parts = [root, fire, wind]; return { root, flames, winds, waters, show(v) { for (const o of parts) o.visible = v; } };
 }
 
 /** A closed rock skin from f(angle, 0 top..1 bottom) -> point, with normals taken from the shape itself, so its ridges catch the light. */

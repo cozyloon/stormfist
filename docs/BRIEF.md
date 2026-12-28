@@ -48,7 +48,7 @@ First visit: choose Play as guest, Sign up or Log in. A guest picks a name and f
 1. Main menu: Find match (Casual or Ranked, 1v1 or 2v2), Team, Custom match, Training, Characters, Market, Leaderboard, Account, Settings. The player's character stands in the scene in their current outfit. Coins, name, flag and rank badge are always visible.
 2. Find match: shows the waiting time and a cancel button. The player can visit the market or training while waiting.
 3. Match found: a sound and a clear message, then everyone goes to character select.
-4. Character select, 20 seconds: choose an element character, outfit and ability set, then lock in. Teammates see each other's choices. Opponents' choices stay hidden until everyone has locked in. Two players may choose the same element. In ranked matches everyone's rank badge is shown. If time runs out, the last used character is chosen.
+4. Character select, 20 seconds: choose an element character, outfit and ability set, then lock in. Teammates see each other's choices. Opponents' choices stay hidden until everyone has locked in. Two teammates may not choose the same character; the other side may have it too. In ranked matches everyone's rank badge is shown. If time runs out, the last used character is chosen.
 5. A short introduction of the fighters, then the match.
 6. Results: winner, damage, best combo, coins earned with the reasons, and in ranked matches the rank points won or lost with an animated progress bar, then Rematch, Find another match or Menu.
 If someone leaves during character select, cancel the match and send the others back to the front of the queue. In ranked, the player who left loses rank points and nobody else does.
@@ -224,6 +224,7 @@ NETWORK
 Use Supabase for sign-in, matchmaking and data. Before building, test whether Supabase Realtime is fast enough for combat, and tell me the measured delay and message limits. If it is not, recommend an alternative with its cost and wait for my decision. Use client prediction, smoothing for other players, and the fair hit checks described in COMBAT PHYSICS.
 
 LEADERBOARD
+- List everybody who has played, with player name and points (added by the owner during stage 5).
 - Wins board: ordered by games won, casual and ranked together. Also show win rate, best winning streak, rank badge, favourite element, player name and country flag.
 - Ranked board: ordered by rank, then rank points, for the current season
 - Separate boards for 1v1 and 2v2. Wins board: all time and this week. Filter by country. Always show the player their own position.

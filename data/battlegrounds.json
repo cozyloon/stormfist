@@ -1,6 +1,6 @@
 {
  "note": "Metres. x is across, z is up the drawing. Each item is one half; the other half is the same item turned 180 degrees about the centre, so both sides are equal. once = sits on the centre. Start places are 18 m apart.",
- "field": 44, "outer": 56, "starts": [[0,-9],[0,9]],
+ "field": 44, "outer": 56, "starts": [[0,-9],[0,9]], "starts2": [[-2.2,-9],[2.2,9],[2.2,-9],[-2.2,9]],
  "arenas": [
   {"id":"temple","name":"Mountain temple","time":"sunrise","ground":"#b9a98a","items":[
    {"k":"wall","x":-14,"z":-3,"w":1,"d":9,"h":4,"t":"Prayer wall"},
@@ -14,7 +14,14 @@
    {"k":"fire","x":-5.5,"z":-8,"r":0.6,"t":"Brazier"},
    {"k":"fire","x":17.5,"z":-12,"r":0.6,"t":"Brazier"},
    {"k":"rock","x":-8.5,"z":0.8,"r":1,"t":"Boulder"},
-   {"k":"rock","x":-17.5,"z":-9,"r":1.2,"t":"Boulder"}]},
+   {"k":"rock","x":-17.5,"z":-9,"r":1.2,"t":"Boulder"}],
+   "more":[
+   {"k":"wall","x":-24.5,"z":-9,"w":1,"d":8,"h":4,"t":"Prayer wall"},
+   {"k":"wall","x":3,"z":-24.5,"w":9,"d":1,"h":4,"t":"Prayer wall"},
+   {"k":"high","x":-24,"z":3.5,"w":4,"d":5,"h":2.4,"t":"Terrace"},
+   {"k":"fire","x":-12,"z":-24.5,"r":0.6,"t":"Brazier"},
+   {"k":"rock","x":13.5,"z":-23.5,"r":1.1,"t":"Boulder"},
+   {"k":"water","x":-23.5,"z":-22.5,"r":2,"t":"Basin"}]},
   {"id":"harbour","name":"Storm harbour","time":"night, rain","ground":"#6f6455","items":[
    {"k":"water","x":-10,"z":0,"w":3.5,"d":22,"t":"Channel"},
    {"k":"wall","x":-17,"z":-7,"w":1,"d":9,"h":4,"t":"Boathouse"},

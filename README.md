@@ -10,9 +10,10 @@ Status: stage 4 approved. Play it at https://stormfist.stormfist.workers.dev. Ke
 
 - `npm test` runs all tests, the online ones included.
 - `?room=CODE` opens a custom room directly.
-- `node tools/online-player.mjs` starts a test opponent that waits in Find match. For testing on your own computer only.
+- `?team=CODE` joins somebody's team for two against two.
+- `node tools/online-player.mjs` starts a test opponent that waits in Find match. `MODE=2` makes it look for two against two. For testing on your own computer only.
 - `?q=low`, `?q=medium` or `?q=high` sets the picture quality.
-- `?bench` lets two bots fight for a few seconds and shows the speed. `?bench&pair=earth,air` picks the fighters.
+- `?bench` lets two bots fight for a few seconds and shows the speed. `?bench&pair=earth,air` picks the fighters; four names measure two against two.
 - `tests/view.html` is a page for checking pictures.
 - `node tools/draw-battlegrounds.mjs` checks the layouts and draws `docs/battlegrounds.svg`.
 
@@ -20,7 +21,7 @@ Status: stage 4 approved. Play it at https://stormfist.stormfist.workers.dev. Ke
 
 The game and its match server run on Cloudflare Workers. `wrangler.jsonc` holds the settings and `.assetsignore` keeps everything except the game files off the site.
 
-1. Make a Cloudflare account. The free plan is enough to start: about 150 matches a day by our estimate.
+1. Make a Cloudflare account. The free plan is enough to start: about 150 1v1 or 75 2v2 matches a day by our estimate.
 2. In this folder: `npx wrangler login`, then `npx wrangler deploy`.
 3. Open the address it prints. If the game is served from somewhere else, put that address in `js/config.js`.
 
@@ -30,7 +31,8 @@ The game and its match server run on Cloudflare Workers. `wrangler.jsonc` holds 
 - `data/combat.json` holds every combat number.
 - `js/bot.js` plays the bots. `node tools/bot-fights.mjs` lets them fight many rounds to check the balance.
 - `js/synth.js` and `js/music.js` make every sound and the music in code.
-- `server/` is the match server: `room.js` runs a match, `queue.js` pairs players, `worker.js` is the Cloudflare part.
+- `server/` is the match server: `room.js` runs a match, `queue.js` pairs players and keeps the list of those who look for a teammate, `worker.js` is the Cloudflare part.
+- `js/team.js` is the team of two before a match.
 - `js/net.js` is the connection, and `js/rollback.js` shows your own moves at once and corrects guesses about the other player.
 - `js/falls.js` holds falling, knockouts and getting up. `js/acts.js` holds each fighter's stance, run, round opening and victory.
 - `data/battlegrounds.json` holds the three layouts.

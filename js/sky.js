@@ -26,7 +26,7 @@ export function makeSky(scene, renderer, q, id) {
 
   const sun = new THREE.DirectionalLight(m.sun, m.power), hemi = new THREE.HemisphereLight(0xffffff, m.ground, m.hemi); sun.castShadow = true; scene.add(sun, sun.target, hemi);
   hemi.color.lerpColors(U.uZenith.value, U.uHorizon.value, 0.45).lerp(C(0xffffff), 0.25); sun.position.copy(U.uSun.value).multiplyScalar(70);
-  const setShadow = Q => { const s = sun.shadow, c = s.camera; s.mapSize.set(Q.shadow, Q.shadow); if (s.map) { s.map.dispose(); s.map = null; } c.left = -34; c.right = 34; c.top = 26; c.bottom = -26; c.near = 10; c.far = 125; c.updateProjectionMatrix(); s.bias = -0.0004; s.normalBias = 0.045; s.radius = 1.3; }; setShadow(q);
+  let far = 1; const setShadow = Q => { const s = sun.shadow, c = s.camera; s.mapSize.set(Q.shadow, Q.shadow); if (s.map) { s.map.dispose(); s.map = null; } c.left = -34 * far; c.right = 34 * far; c.top = 26 * far; c.bottom = -26 * far; c.near = 10; c.far = 125; c.updateProjectionMatrix(); s.bias = -0.0004; s.normalBias = 0.045; s.radius = 1.3; }; setShadow(q);
 
   // what shiny things reflect: this sky, baked once into a small cube
   let pm = null, rt = null; const es = new THREE.Scene(), d2 = new THREE.Mesh(dome.geometry, dome.material); d2.frustumCulled = false; es.add(d2);
@@ -37,5 +37,5 @@ export function makeSky(scene, renderer, q, id) {
       float lit = clamp(.5 + (n - n2)*3.6, 0., 1.), D = length(vP - cameraPosition); vec3 c = mix(mix(uHorizon, uZenith, .5)*.72, mix(uHorizon, uSunCol, .5)*1.12, lit*.85 + .12); c = mix(c, airlight(normalize(vP - cameraPosition)), smoothstep(90., 900., D)*.92);
       gl_FragColor = vec4(c, smoothstep(.22,.46,n)*smoothstep(16., 60., D));${END}`, {}, { transparent: true, depthWrite: false })); sea.position.y = -15; sea.renderOrder = 1; sea.visible = !!m.sea; scene.add(sea);
 
-  return { sun, exposure: m.exposure, bake, setShadow, restore() { pm = rt = null; bake(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } };
+  return { sun, exposure: m.exposure, bake, setShadow, /** How much ground the sun's shadows must cover, against the small battleground. */ reach(k) { if (far === k) return; far = k; const c = sun.shadow.camera; c.left = -34 * k; c.right = 34 * k; c.top = 26 * k; c.bottom = -26 * k; c.updateProjectionMatrix(); }, restore() { pm = rt = null; bake(); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } };
 }

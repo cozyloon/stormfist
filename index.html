@@ -16,14 +16,14 @@
 
 <div id="pad" hidden>
   <div class="stick"><i class="knob"></i></div>
-  <button class="btn" data-a="light" tabindex="-1">Attack</button><button class="btn" data-a="heavy" tabindex="-1">Heavy</button><button class="btn" data-a="block" tabindex="-1">Block</button><button class="btn" data-a="jump" tabindex="-1">Jump</button><button class="btn" data-a="dodge" tabindex="-1">Dodge</button><button class="btn" data-a="slide" tabindex="-1">Slide</button><button class="btn slot" data-a="a1" data-slot="a1" tabindex="-1"><i class="ic"></i><i class="sec"></i></button><button class="btn slot" data-a="a2" data-slot="a2" tabindex="-1"><i class="ic"></i><i class="sec"></i></button><button class="btn slot" data-a="mv" data-slot="mv" tabindex="-1"><i class="ic"></i><i class="sec"></i></button><button class="btn slot" data-a="ult" data-slot="ult" tabindex="-1"><i class="ic"></i><i class="sec"></i></button>
+  <button class="btn" data-a="light" tabindex="-1">Attack</button><button class="btn" data-a="heavy" tabindex="-1">Heavy</button><button class="btn" data-a="block" tabindex="-1">Block</button><button class="btn" data-a="jump" tabindex="-1">Jump</button><button class="btn" data-a="dodge" tabindex="-1">Dodge</button><button class="btn" data-a="slide" tabindex="-1">Slide</button><button class="btn slot" data-a="a1" data-slot="a1" tabindex="-1"><i class="ic"></i><i class="sec"></i></button><button class="btn slot" data-a="a2" data-slot="a2" tabindex="-1"><i class="ic"></i><i class="sec"></i></button><button class="btn slot" data-a="mv" data-slot="mv" tabindex="-1"><i class="ic"></i><i class="sec"></i></button><button class="btn slot" data-a="ult" data-slot="ult" tabindex="-1"><i class="ic"></i><i class="sec"></i></button><button class="btn" data-a="swap" tabindex="-1">Target</button>
 </div>
 
 <div id="hud" hidden>
   <button id="menu" aria-label="Pause"><i></i><i></i></button>
   <ol id="tries" aria-label="Moves to try"></ol>
   <i id="dot"></i>
-  <div id="fight"><div class="side me"><canvas class="face" width="96" height="96"></canvas><div class="top"><b></b><span class="pips"></span></div><div class="hp"><i class="grey"></i><i class="lost"></i><i class="now"></i><span class="num"></span></div><div class="chi"><i></i></div><div class="stat"></div></div><div id="clock"></div><div class="side foe"><canvas class="face" width="96" height="96"></canvas><div class="top"><b></b><span class="pips"></span></div><div class="hp"><i class="grey"></i><i class="lost"></i><i class="now"></i><span class="num"></span></div><div class="chi"><i></i></div><div class="stat"></div></div></div>
+  <div id="fight"><div class="side me"><canvas class="face" width="96" height="96"></canvas><div class="top"><b></b><span class="pips"></span></div><div class="hp"><i class="grey"></i><i class="lost"></i><i class="now"></i><span class="num"></span></div><div class="chi"><i></i></div><div class="stat"></div></div><div id="clock"></div><div class="side foe"><canvas class="face" width="96" height="96"></canvas><div class="top"><b></b><span class="pips"></span></div><div class="hp"><i class="grey"></i><i class="lost"></i><i class="now"></i><span class="num"></span></div><div class="chi"><i></i></div><div class="stat"></div></div><div class="side me two" hidden><canvas class="face" width="96" height="96"></canvas><div class="top"><b></b><span class="pips"></span></div><div class="hp"><i class="grey"></i><i class="lost"></i><i class="now"></i><span class="num"></span></div><div class="chi"><i></i></div><div class="stat"></div></div><div class="side foe two" hidden><canvas class="face" width="96" height="96"></canvas><div class="top"><b></b><span class="pips"></span></div><div class="hp"><i class="grey"></i><i class="lost"></i><i class="now"></i><span class="num"></span></div><div class="chi"><i></i></div><div class="stat"></div></div></div>
   <div id="slots"><div class="slot" data-slot="a1"><i class="ic"></i><i class="sec"></i><i class="key"></i></div><div class="slot" data-slot="a2"><i class="ic"></i><i class="sec"></i><i class="key"></i></div><div class="slot" data-slot="mv"><i class="ic"></i><i class="sec"></i><i class="key"></i></div><div class="slot" data-slot="ult"><i class="ic"></i><i class="sec"></i><i class="key"></i></div></div>
   <div id="ping" hidden></div><div id="wait" role="status" hidden><b></b><span></span></div><div id="float" aria-hidden="true"></div><div id="say" role="status"></div>
 </div>
@@ -33,41 +33,55 @@
   <header><h1>Storm<b>fist</b></h1></header>
   <div class="plate"><b id="lname">Kessa</b><span id="lrole">Fire</span><button id="change" class="plain">Change fighter</button></div>
   <div class="dock" id="dock">
-    <fieldset class="pick tabs" id="ways"><legend>How to play</legend><label><input type="radio" name="way" value="find" checked><b>Find match</b></label><label><input type="radio" name="way" value="custom"><b>Custom match</b></label><label><input type="radio" name="way" value="solo"><b>Solo</b></label></fieldset>
+    <fieldset class="pick tabs" id="ways"><legend>How to play</legend><label><input type="radio" name="way" value="find" checked><b>Find match</b></label><label><input type="radio" name="way" value="team"><b>Team</b></label><label><input type="radio" name="way" value="custom"><b>Custom</b></label><label><input type="radio" name="way" value="solo"><b>Training</b></label></fieldset>
     <p id="news" role="status" hidden></p>
-    <p class="about" data-way="find">1v1 against a random player who is online now.</p>
-    <p class="about" data-way="custom">1v1 with somebody you know. Create a room and share its code, or enter the code you were given.</p>
-    <label class="field" data-way="find custom">Your name<input id="myname" maxlength="14" autocomplete="nickname" spellcheck="false" enterkeyhint="done"></label>
-    <div class="enter" data-way="custom"><label class="field">Room code<input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABC234"></label><button id="enter" class="plain">Join</button></div>
+    <fieldset class="pick two big" data-way="find"><legend>Match</legend><label><input type="radio" name="side" value="1" checked><b>1v1</b><span>Alone</span></label><label><input type="radio" name="side" value="2"><b>2v2</b><span>With a teammate</span></label></fieldset>
+    <fieldset class="pick two" data-way="find"><legend>Kind</legend><label><input type="radio" name="rank" value="casual" checked><b>Casual</b></label><label class="no"><input type="radio" name="rank" value="ranked" disabled><b>Ranked</b><span>Later</span></label></fieldset>
+    <label class="tick" data-way="find team"><input type="checkbox" id="samedev"><span>Only play against the same kind of device</span></label>
+    <p class="about" id="findnote" data-way="find"></p>
+    <p class="about" data-way="team" id="teamnote">Two against two with somebody you choose. Create a team and share its code, or join one.</p>
+    <div id="team" data-way="team" hidden><div class="tcode"><span>Team code</span><b id="tcode"></b><button id="tcopy" class="plain">Copy link</button></div><ol id="tseats"></ol><label class="tick"><input type="checkbox" id="tpost"><span>Show my team to players who look for a teammate</span></label></div>
+    <div class="enter" id="tenter" data-way="team"><label class="field">Team code<input id="tjoin" class="codein" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABC234"></label><button id="tgo" class="plain">Join</button></div>
+    <div id="board" data-way="team"><h3>Looking for a teammate</h3><ul id="lookers"></ul></div>
+    <p class="about" data-way="custom">1v1 or 2v2 with people you know. Create a room and share its code, or enter the code you were given.</p>
+    <div class="enter" data-way="custom"><label class="field">Room code<input id="code" class="codein" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABC234"></label><button id="enter" class="plain">Join</button></div>
     <fieldset class="pick modes" id="against" data-way="solo"><legend>Opponent</legend><label><input type="radio" name="foe" value="practice" checked><b>Practice target</b><span>Learn the moves</span></label><label><input type="radio" name="foe" value="easy"><b>Bot, easy</b><span>Slow to react</span></label><label><input type="radio" name="foe" value="normal"><b>Bot, normal</b><span>Blocks and dodges</span></label><label><input type="radio" name="foe" value="hard"><b>Bot, hard</b><span>Punishes mistakes</span></label></fieldset>
+    <fieldset class="pick two" id="sides" data-way="solo"><legend>Match against bots</legend><label><input type="radio" name="sides" value="1" checked><b>1v1</b></label><label><input type="radio" name="sides" value="2"><b>2v2</b></label></fieldset>
     <fieldset class="pick them" id="them" data-way="solo"><legend>Their fighter</legend><label><input type="radio" name="them" value="any" checked><b>Any</b></label><label data-el="fire"><input type="radio" name="them" value="fire"><b>Fire</b></label><label data-el="water"><input type="radio" name="them" value="water"><b>Water</b></label><label data-el="earth"><input type="radio" name="them" value="earth"><b>Earth</b></label><label data-el="air"><input type="radio" name="them" value="air"><b>Air</b></label></fieldset>
-    <button id="play" class="main huge">Find match</button>
+    <div class="row"><button id="play" class="main huge">Find match</button><button id="tleave" class="plain" hidden>Leave team</button></div>
   </div>
-  <div class="dock" id="searching" hidden><p class="big"><b>Looking for an opponent</b><span id="waited">0:00</span></p><p id="hint">You can keep this page open. The match starts by itself.</p><button id="botnow" class="plain" hidden>Fight a bot instead</button><button id="stopfind" class="plain">Cancel</button></div>
-  <nav><button class="plain" data-open="options">Settings</button></nav>
-  <p class="note">Early build: four fighters, one battleground. Matches are not recorded yet.</p>
+  <div class="dock" id="searching" hidden><p class="big"><b id="seekwhat">Looking for an opponent</b><span id="waited">0:00</span></p><p id="hint"></p><button id="botnow" class="plain" hidden>Fight bots instead</button><button id="meanwhile" class="plain">Practice while you wait</button><button id="stopfind" class="plain">Cancel</button></div>
+  <nav><button class="plain" id="chars">Characters</button><button class="plain" data-page="market">Market</button><button class="plain" data-page="board">Leaderboard</button><button class="plain" data-open="options">Settings</button><button class="plain chip" data-page="account"><canvas width="96" height="96"></canvas><span><b id="chipname"></b><i>Guest, no rank yet</i></span></button></nav>
+</section>
+
+<section id="page" class="screen dim" hidden>
+  <h2 id="pagehead"></h2>
+  <p id="pagetext"></p>
+  <label class="field" id="namerow">Your name<input id="myname" maxlength="14" autocomplete="nickname" spellcheck="false" enterkeyhint="done"></label>
+  <button id="pageback" class="main">Back</button>
 </section>
 
 <section id="room" class="screen menu" hidden>
   <div class="roomhead"><p>Room code</p><h2 id="rcode"></h2><div><button id="copy" class="plain">Copy the link</button></div></div>
   <div class="roommain">
+    <fieldset class="pick two" id="roomside"><legend>Match</legend><label><input type="radio" name="rside" value="1" checked><b>1v1</b></label><label><input type="radio" name="rside" value="2"><b>2v2</b></label></fieldset>
     <ol id="seats"></ol>
-    <fieldset class="pick them hostonly" id="fillbot"><legend>Fill the empty place with a bot</legend><label><input type="radio" name="fill" value="" checked><b>No</b></label><label><input type="radio" name="fill" value="easy"><b>Easy</b></label><label><input type="radio" name="fill" value="normal"><b>Normal</b></label><label><input type="radio" name="fill" value="hard"><b>Hard</b></label></fieldset>
-    <dl class="facts"><dt>Battleground</dt><dd>Mountain temple</dd><dt>Mode</dt><dd>1v1, first to 2 rounds</dd></dl>
+    <fieldset class="pick them hostonly" id="fillbot"><legend>Bots in the empty places</legend><label><input type="radio" name="fill" value="" checked><b>No</b></label><label><input type="radio" name="fill" value="easy"><b>Easy</b></label><label><input type="radio" name="fill" value="normal"><b>Normal</b></label><label><input type="radio" name="fill" value="hard"><b>Hard</b></label></fieldset>
+    <dl class="facts"><dt>Battleground</dt><dd>Mountain temple</dd><dt>Rounds</dt><dd>First to 2</dd></dl>
     <p id="roomsay" role="status"></p>
   </div>
   <div class="go"><button id="quitroom" class="plain">Leave room</button><button id="startroom" class="main huge">Start</button></div>
 </section>
 
 <section id="select" class="screen menu" hidden>
-  <p id="pickclock" role="status" hidden></p>
+  <p id="pickclock" role="status" hidden></p><div id="mate" role="status" hidden><canvas width="150" height="180"></canvas><p><b></b><span></span></p></div>
   <div class="hero"><p id="srole"></p><h2 id="sname"></h2><p id="sline"></p><dl id="stats"></dl></div>
   <ul id="kit" aria-label="Abilities"></ul>
   <fieldset class="tiles" id="whoami"><legend>Choose your fighter</legend><label data-el="fire"><input type="radio" name="kind" value="fire" checked><canvas width="150" height="180"></canvas><b>Kessa</b></label><label data-el="water"><input type="radio" name="kind" value="water"><canvas width="150" height="180"></canvas><b>Maren</b></label><label data-el="earth"><input type="radio" name="kind" value="earth"><canvas width="150" height="180"></canvas><b>Tor</b></label><label data-el="air"><input type="radio" name="kind" value="air"><canvas width="150" height="180"></canvas><b>Ilo</b></label></fieldset>
   <div class="go"><button id="back" class="plain">Back</button><button id="lockin" class="main huge">Lock in</button></div>
 </section>
 
-<div id="versus" hidden aria-live="polite"><div class="va"><canvas width="300" height="360"></canvas><p><b></b><span></span></p></div><div class="vb"><canvas width="300" height="360"></canvas><p><b></b><span></span></p></div><strong>VS</strong></div>
+<div id="versus" hidden aria-live="polite"><div class="va"><div><canvas width="300" height="360"></canvas><p><b></b><span></span></p></div><div><canvas width="300" height="360"></canvas><p><b></b><span></span></p></div></div><div class="vb"><div><canvas width="300" height="360"></canvas><p><b></b><span></span></p></div><div><canvas width="300" height="360"></canvas><p><b></b><span></span></p></div></div><strong>VS</strong></div>
 
 <section id="pause" class="screen dim" hidden>
   <h2 id="ptitle">Paused</h2>
@@ -82,6 +96,7 @@
 <section id="result" class="screen dim" hidden>
   <h2 id="outcome"></h2>
   <p class="who" id="score"></p>
+  <table id="rtable" hidden><thead><tr><th></th><th>Damage</th><th>Best combo</th></tr></thead><tbody></tbody></table>
   <p id="rnote" role="status" hidden></p>
   <button id="rematch" class="main">Rematch</button>
   <button id="more" class="plain" hidden>Find another match</button>
@@ -111,6 +126,8 @@
   <button id="done" class="main">Done</button>
 </section>
 
+<div id="chipseek" role="status" hidden><span><b></b> <i></i></span><button class="plain">Cancel</button></div>
+<div id="flash" role="alert" hidden></div>
 <div id="edit" hidden><p>Drag the buttons where you want them.</p><button id="editdone" class="main">Done</button><button id="editreset" class="plain">Original places</button></div>
 
 <section id="load" aria-live="polite">

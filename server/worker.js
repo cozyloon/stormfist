@@ -1,5 +1,5 @@
 // The match server on Cloudflare. The game's own files are served by Cloudflare without running this.
-// One Queue for everybody who presses Find match, and one Room for each match. Lines are "hibernatable": a room where people only wait costs nothing.
+// One Queue for everybody who presses Find match or looks for a teammate, and one Room for each match and each team. Lines are "hibernatable": a room where people only wait costs nothing.
 import { DurableObject } from 'cloudflare:workers';
 import data from '../data/battlegrounds.json';
 import D from '../data/combat.json';
@@ -10,7 +10,7 @@ export default {
   async fetch(req, env) {
     const path = new URL(req.url).pathname; if (path === '/api/up') return Response.json({ ok: true }); if (req.headers.get('Upgrade') !== 'websocket') return new Response('Not found', { status: 404 });
     if (path === '/api/queue') return env.QUEUE.get(env.QUEUE.idFromName('all')).fetch(req);
-    if (path === '/api/room/new') { for (let k = 0; k < 5; k++) { const code = makeCode(bytes), room = env.ROOM.get(env.ROOM.idFromName(code)); if (await room.open(code, 'custom', null)) return room.fetch(req); } return new Response('Busy', { status: 503 }); }
+    if (path === '/api/room/new' || path === '/api/team/new') { for (let k = 0; k < 5; k++) { const code = makeCode(bytes), room = env.ROOM.get(env.ROOM.idFromName(code)); if (await room.open(code, path === '/api/team/new' ? 'team' : 'custom', null)) return room.fetch(req); } return new Response('Busy', { status: 503 }); }
     const m = /^\/api\/room\/([2-9A-HJKMNP-Z]{6})$/.exec(path); return m ? env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(req) : new Response('Not found', { status: 404 });
   },
 };
@@ -19,6 +19,8 @@ export default {
 const known = new WeakMap();
 function line(ws) { let l = known.get(ws); if (!l) { const a = ws.deserializeAttachment() || {}; l = { seat: a.seat ?? -1, who: a.who, send: d => ws.send(d), close: (c, w) => { try { ws.close(c, w); } catch { /* already closed */ } }, mark: seat => ws.serializeAttachment({ seat }), keep: who => ws.serializeAttachment({ who }) }; known.set(ws, l); } return l; }
 class Lines extends DurableObject {
+  /** A line that is silent for long gets cut on the way. The answer to "ping" is given without waking anything. */
+  constructor(ctx, env) { super(ctx, env); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
   fetch() { const [a, b] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); return new Response(null, { status: 101, webSocket: a }); }
   webSocketMessage(ws, d) { return this.host.message(line(ws), d); }
   webSocketClose(ws) { this.host.closed(line(ws)); }
