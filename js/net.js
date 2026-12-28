@@ -5,7 +5,9 @@ import { stamp, unpackInputs, packInputs, leadFor } from './rules/wire.js';
 const LONG = 21000, base = () => (SERVER || location.origin).replace(/^http/, 'ws'), secret = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 const store = (KEEP, long) => ({ recall() { try { const s = JSON.parse(sessionStorage.getItem(KEEP)); return s && Date.now() - s.at < long ? s : null; } catch { return null; } }, remember(s) {  try { s ? sessionStorage.setItem(KEEP, JSON.stringify({ ...s, at: Date.now() })) : sessionStorage.removeItem(KEEP); } catch { /* private window: no coming back after a reload */ } } });
 /** Points and ranks. id: the secret that says who this player is. */
-export const askBoard = (id, mode) => fetch((SERVER || '') + '/api/board', { method: 'POST', body: JSON.stringify({ id, mode }) }).then(r => (r.ok ? r.json() : Promise.reject(new Error('no board'))));
+const ask = (path, m) => fetch((SERVER || '') + path, { method: 'POST', body: JSON.stringify(m) }).then(r => (r.ok ? r.json() : Promise.reject(new Error('no answer'))));
+export const askProfile = id => ask('/api/profile', { id });
+export const askBoard = (id, mode) => ask('/api/board', { id, mode });
 /** One line that only listens, says hello, and shows now and then that it is still there. */
 export function listen(path, hello, take, ended) { const w = new WebSocket(base() + path); let t = 0; w.onopen = () => { w.send(JSON.stringify(hello)); t = setInterval(() => w.readyState === 1 && w.send('ping'), 25000); }; w.onmessage = e => { try { take(JSON.parse(e.data)); } catch { /* the answer to a ping */ } }; w.onclose = () => { clearInterval(t); ended(); }; return { send: m => w.readyState === 1 && w.send(JSON.stringify(m)), close() { w.onclose = null; clearInterval(t); w.close(1000); } }; }
 

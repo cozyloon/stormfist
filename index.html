@@ -38,6 +38,7 @@
     <fieldset class="pick two big" data-way="find"><legend>Match</legend><label><input type="radio" name="side" value="1" checked><b>1v1</b><span>Alone</span></label><label><input type="radio" name="side" value="2"><b>2v2</b><span>With a teammate</span></label></fieldset>
     <fieldset class="pick two" data-way="find"><legend>Kind</legend><label><input type="radio" name="rank" value="casual" checked><b>Casual</b></label><label><input type="radio" name="rank" value="ranked"><b>Ranked</b></label></fieldset>
     <label class="tick" data-way="find team"><input type="checkbox" id="samedev"><span>Only play against the same kind of device</span></label>
+    <div id="myrank" data-way="find" hidden><i></i><div><b></b><span></span></div></div>
     <p class="about" id="findnote" data-way="find"></p>
     <p class="about" data-way="team" id="teamnote">Two against two with somebody you choose. Create a team and share its code, or join one.</p>
     <div id="team" data-way="team" hidden><div class="tcode"><span>Team code</span><b id="tcode"></b><button id="tcopy" class="plain">Copy link</button></div><ol id="tseats"></ol><label class="tick"><input type="checkbox" id="tpost"><span>Show my team to players who look for a teammate</span></label></div>
@@ -48,15 +49,21 @@
     <fieldset class="pick modes" id="against" data-way="solo"><legend>Opponent</legend><label><input type="radio" name="foe" value="practice" checked><b>Practice target</b><span>Learn the moves</span></label><label><input type="radio" name="foe" value="easy"><b>Bot, easy</b><span>Slow to react</span></label><label><input type="radio" name="foe" value="normal"><b>Bot, normal</b><span>Blocks and dodges</span></label><label><input type="radio" name="foe" value="hard"><b>Bot, hard</b><span>Punishes mistakes</span></label></fieldset>
     <fieldset class="pick two" id="sides" data-way="solo"><legend>Match against bots</legend><label><input type="radio" name="sides" value="1" checked><b>1v1</b></label><label><input type="radio" name="sides" value="2"><b>2v2</b></label></fieldset>
     <fieldset class="pick them" id="them" data-way="solo"><legend>Their fighter</legend><label><input type="radio" name="them" value="any" checked><b>Any</b></label><label data-el="fire"><input type="radio" name="them" value="fire"><b>Fire</b></label><label data-el="water"><input type="radio" name="them" value="water"><b>Water</b></label><label data-el="earth"><input type="radio" name="them" value="earth"><b>Earth</b></label><label data-el="air"><input type="radio" name="them" value="air"><b>Air</b></label></fieldset>
-    <div class="row"><button id="play" class="main huge">Find match</button><label class="where" data-way="solo"><span>Battleground</span><select id="sarena"></select></label><button id="tleave" class="plain" hidden>Leave team</button></div>
+    <div class="row"><button id="play" class="main huge">Find match</button><label class="where" data-way="find solo"><span>Battleground</span><select id="sarena"></select></label><button id="tleave" class="plain" hidden>Leave team</button></div>
   </div>
   <div class="dock" id="searching" hidden><p class="big"><b id="seekwhat">Looking for an opponent</b><span id="waited">0:00</span></p><p id="hint"></p><button id="botnow" class="plain" hidden>Fight bots instead</button><button id="meanwhile" class="plain">Practice while you wait</button><button id="stopfind" class="plain">Cancel</button></div>
-  <nav><button class="plain" id="chars">Characters</button><button class="plain" data-page="market">Market</button><button class="plain" data-page="board">Leaderboard</button><button class="plain" data-open="options">Settings</button><button class="plain chip" data-page="account"><canvas width="96" height="96"></canvas><span><b id="chipname"></b><i>No rank yet</i></span></button></nav>
+  <nav><button class="plain" id="chars">Characters</button><button class="plain" data-page="market">Market</button><button class="plain" data-page="board">Leaderboard</button><button class="plain" data-open="options">Settings</button><button class="plain chip" data-page="account"><canvas width="96" height="96"></canvas><span><b id="chipname"></b><i>No rank yet</i></span><em></em></button></nav>
 </section>
 
 <section id="page" class="screen dim" hidden>
   <h2 id="pagehead"></h2>
   <p id="pagetext"></p>
+  <div id="profile" tabindex="0" hidden>
+    <div class="phead"><canvas width="96" height="96"></canvas><div><b id="pname"></b><span id="psay" role="status"></span></div><button id="rename" class="plain">Change name</button></div>
+    <div class="pcards" id="pcards"></div>
+    <h3>Match history</h3><ol id="phist"></ol>
+    <p class="small">You play as a guest. All of this belongs to this browser and is lost if you clear its data. Signing up comes later.</p>
+  </div>
   <label class="field" id="namerow">Your name<input id="myname" maxlength="14" autocomplete="nickname" spellcheck="false" enterkeyhint="done"></label>
   <div id="boardbox" hidden><fieldset class="pick two"><legend>Leaderboard for</legend><label><input type="radio" name="bside" value="1" checked><b>1v1</b></label><label><input type="radio" name="bside" value="2"><b>2v2</b></label></fieldset><div id="blist" tabindex="0"><table id="btable"><thead><tr><th></th><th>Player</th><th>Rank</th><th>Wins</th><th>Points</th></tr></thead><tbody></tbody></table></div><p id="bnote" role="status"></p></div>
   <button id="pageback" class="main">Back</button>

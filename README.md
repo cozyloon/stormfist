@@ -45,4 +45,6 @@ Only matches from Find match count. The server decides the points, and stores th
 - Points: 20 for a win and 5 for a loss, or 30 and 8 in ranked. Leaving gives 0. 1v1 and 2v2 are separate.
 - Ranked opens after 5 finished matches. The next 5 ranked matches decide the first rank.
 - A player is a random key kept in the browser, and the server keeps only its fingerprint. Clearing the browser's data starts a new player.
+- The profile page (your name, top right) shows both ranks, totals and the last 20 matches from Find match. Only the browser that holds the key can read it.
+- Players who choose a battleground in Find match only meet players who chose the same one or Random.
 - `ARENA=harbour node tests/online-server.mjs 8110` starts a local server that always picks one battleground (`temple`, `harbour` or `quarry`).
