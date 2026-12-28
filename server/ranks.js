@@ -1,7 +1,8 @@
 // Points, ranks and the leaderboard. Only the match server reports results here, so a changed game cannot give itself anything.
-import { cleanName } from './room.js';
+import { cleanName, KINDS } from './room.js';
 import { tidyCountry } from '../js/flags.js';
 import { rankOf, PLACE, OPEN, LEGEND } from '../js/ranks.js';
+import { item, coinsFor } from '../js/looks.js';
 const NONAME = /^Guest( \d+)?$/; // a name nobody chose
 const random = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 const HOUR = 3600e3, SECRET = /^[0-9a-f]{32}$/, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -18,7 +19,9 @@ export function makeRanks({ db, now }) {
   function merge(from, to) {
     for (const mode of [1, 2]) { const g = db.get(from, mode), a = db.get(to, mode); if (!g) continue; if (!a) { db.put({ ...g, id: to }); continue; } const r = a.rp < 0 && g.rp >= 0 ? g : a; db.put({ ...r, id: to, name: a.name, points: a.points + g.points, wins: a.wins + g.wins, games: a.games + g.games, best: Math.max(a.best, g.best), leaves: Math.max(a.leaves, g.leaves), leftat: Math.max(a.leftat, g.leftat), until: Math.max(a.until, g.until) }); }
     if (!db.flag(to) && db.flag(from)) db.fly(to, db.flag(from)); db.fly(from, ''); db.give(from, to); db.drop(from);
+    const g = db.purse(from), a = db.purse(to); if (g) { db.keep(to, a ? { coins: a.coins + g.coins, owned: [...new Set([...a.owned, ...g.owned])], worn: { ...g.worn, ...a.worn } } : g); db.keep(from, null); }
   }
+  const purse = id => db.purse(id) || { coins: 0, owned: [], worn: {} };
   /** Rank points after a match. e: how likely a win was. */
   function climb(r, won, e, left, alone) {
     r.ranked++; if (won) r.rankwins++; if (r.rp < 0) { if (left) r.rankwins = Math.max(0, r.rankwins - 1); if (r.ranked >= PLACE) r.rp = 50 + r.rankwins * 150; return; }
@@ -37,6 +40,8 @@ export function makeRanks({ db, now }) {
       });
       R.forEach(r => db.put(r)); const L = R.map((r, i) => { const k = name(r); return { points: r.points - was[i].points, total: r.points, place: place(r), ranked: !!m.ranked, rp: was[i].rp < 0 || r.rp < 0 ? null : r.rp - was[i].rp, rank: k.name, tier: k.tier, left: k.left, up: was[i].rp >= 0 && Math.floor(r.rp / 100) > Math.floor(was[i].rp / 100), togo: r.rp < 0 ? PLACE - r.ranked : 0 }; });
       const of = (L, i, no) => (L && L[i] !== undefined ? L[i] : no), one = i => ({ name: R[i].name, kind: of(m.kinds, i, '') });
+      // coins: nothing for whoever left, and nothing for a match that was over almost at once because somebody left
+      ids.forEach((id, i) => { const c = m.left === i || m.left >= 0 && m.secs < 30 ? 0 : coinsFor(m.winner === i % 2, !!m.ranked), p = purse(id); if (c) db.keep(id, { ...p, coins: p.coins + c }); L[i].coins = c; L[i].purse = p.coins + c; });
       ids.forEach((id, i) => db.log(id, n, { mode, arena: m.arena || '', ranked: !!m.ranked, won: m.winner === i % 2, left: m.left === i, quit: m.left >= 0, secs: m.secs, rounds: m.wins ? [m.wins[i % 2], m.wins[1 - i % 2]] : null, kind: of(m.kinds, i, ''), dealt: of(m.dealt, i, 0), best: of(m.best, i, 0), points: L[i].points, rp: L[i].rp, mates: ids.map((_, j) => j).filter(j => j !== i && j % 2 === i % 2).map(one), foes: ids.map((_, j) => j).filter(j => j % 2 !== i % 2).map(one) }));
       return L;
     },
@@ -48,6 +53,18 @@ export function makeRanks({ db, now }) {
     async skill(secret, mode) { const id = await who(secret); return id ? read(id, mode).skill : 1000; },
     /** The flag on the leaderboard. Kept only for those who have played or signed in. */
     async country(secret, c) { const id = await who(secret), ok = !!id && !!(db.get(id, 1) || db.get(id, 2) || db.session(await idOf(secret))); if (ok) db.fly(id, tidyCountry(c)); return { ok }; },
+    /** The market. The price and what somebody owns are only ever read here. */
+    async buy(secret, what) {
+      const id = await who(secret), x = typeof what === 'string' && item(what); if (!id || !x) return { why: 'none' }; const p = purse(id); if (p.owned.includes(x.id)) return { ...p }; if (p.coins < x.price) return { ...p, why: 'coins' };
+      const w = [...(p.worn[x.kind] || ['', ''])]; w[x.sort] = x.id; const n = { coins: p.coins - x.price, owned: [...p.owned, x.id], worn: { ...p.worn, [x.kind]: w } }; db.keep(id, n); return n;
+    },
+    /** sort: 0 for the outfit, 1 for the power. what: something owned, or '' for the usual look. */
+    async wear(secret, kind, sort, what) {
+      const id = await who(secret), x = what ? item(what) : null; if (!id || !KINDS.includes(kind) || sort !== 0 && sort !== 1) return { why: 'none' }; const p = purse(id); if (what && !(x && x.kind === kind && x.sort === sort && p.owned.includes(x.id))) return { ...p, why: 'none' };
+      const w = [...(p.worn[kind] || ['', ''])]; w[sort] = x ? x.id : ''; const n = { ...p, worn: { ...p.worn, [kind]: w } }; if (db.purse(id)) db.keep(id, n); return n;
+    },
+    /** What a player's fighters wear, for the others in the match. */
+    async worn(secret) { const id = await who(secret); return id ? purse(id).worn : {}; },
     /** A player's own page: both kinds of match, and the last ones played. Only whoever has the secret can ask for it. */
     async profile(secret) {
       const id = await who(secret); if (!id) return null;
@@ -64,20 +81,21 @@ export function makeRanks({ db, now }) {
     async forget(secret) { const id = await who(secret); if (id) db.forget(id); return { ok: !!id }; },
     async board(secret, mode) {
       const id = await who(secret), row = r => { const k = name(r); return { name: r.name, country: db.flag(r.id), points: r.points, wins: r.wins, games: r.games, rank: k.name, tier: k.tier, left: k.left, ranked: r.ranked }; }; mode = mode === 2 ? 2 : 1;
-      return { list: db.top(mode, 100).map(r => ({ ...row(r), you: r.id === id })), count: db.count(mode), me: id ? { ...row(read(id, mode)), place: place(read(id, mode)), all: read(id, 1).games + read(id, 2).games } : null };
+      return { list: db.top(mode, 100).map(r => ({ ...row(r), you: r.id === id })), count: db.count(mode), me: id ? { purse: purse(id), ...row(read(id, mode)), place: place(read(id, mode)), all: read(id, 1).games + read(id, 2).games } : null };
     },
   };
 }
 const KEEP = 20, SEATS = 10 /* browsers that can be signed in to one account */, COLS = Object.keys(fresh('', 1, ''));
 /** The table in a Durable Object. sql: ctx.storage.sql */
 export function sqlStore(sql) {
-  sql.exec(`CREATE TABLE IF NOT EXISTS players (${COLS.map(c => `${c} ${c === 'id' || c === 'name' ? 'TEXT' : 'INTEGER'} NOT NULL`).join(', ')}, PRIMARY KEY (id, mode))`); sql.exec('CREATE INDEX IF NOT EXISTS by_points ON players (mode, points DESC)'); sql.exec('CREATE TABLE IF NOT EXISTS matches (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL)'); sql.exec('CREATE INDEX IF NOT EXISTS by_player ON matches (id, n DESC)'); sql.exec('CREATE TABLE IF NOT EXISTS accounts (key TEXT PRIMARY KEY, id TEXT NOT NULL, name TEXT NOT NULL)'); sql.exec('CREATE TABLE IF NOT EXISTS flags (id TEXT PRIMARY KEY, country TEXT NOT NULL)'); sql.exec('DROP TABLE IF EXISTS seen'); sql.exec('CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, id TEXT NOT NULL, at INTEGER NOT NULL)'); const all = (q, ...v) => sql.exec(q, ...v).toArray();
+  sql.exec(`CREATE TABLE IF NOT EXISTS players (${COLS.map(c => `${c} ${c === 'id' || c === 'name' ? 'TEXT' : 'INTEGER'} NOT NULL`).join(', ')}, PRIMARY KEY (id, mode))`); sql.exec('CREATE INDEX IF NOT EXISTS by_points ON players (mode, points DESC)'); sql.exec('CREATE TABLE IF NOT EXISTS matches (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL)'); sql.exec('CREATE INDEX IF NOT EXISTS by_player ON matches (id, n DESC)'); sql.exec('CREATE TABLE IF NOT EXISTS accounts (key TEXT PRIMARY KEY, id TEXT NOT NULL, name TEXT NOT NULL)'); sql.exec('CREATE TABLE IF NOT EXISTS flags (id TEXT PRIMARY KEY, country TEXT NOT NULL)'); sql.exec('CREATE TABLE IF NOT EXISTS purses (id TEXT PRIMARY KEY, data TEXT NOT NULL)'); sql.exec('DROP TABLE IF EXISTS seen'); sql.exec('CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, id TEXT NOT NULL, at INTEGER NOT NULL)'); const all = (q, ...v) => sql.exec(q, ...v).toArray();
   return {
     flag: id => (all('SELECT country FROM flags WHERE id = ?', id)[0] || {}).country || '', fly(id, c) { if (c) sql.exec('INSERT OR REPLACE INTO flags (id, country) VALUES (?, ?)', id, c); else sql.exec('DELETE FROM flags WHERE id = ?', id); },
+    purse(id) { const r = all('SELECT data FROM purses WHERE id = ?', id)[0]; return r ? JSON.parse(r.data) : null; }, keep(id, p) { if (p) sql.exec('INSERT OR REPLACE INTO purses (id, data) VALUES (?, ?)', id, JSON.stringify(p)); else sql.exec('DELETE FROM purses WHERE id = ?', id); },
     session: h => (all('SELECT id FROM sessions WHERE h = ?', h)[0] || {}).id || '', account: key => all('SELECT id, name FROM accounts WHERE key = ?', key)[0] || null, save(key, id, name) { sql.exec('INSERT INTO accounts (key, id, name) VALUES (?, ?, ?)', key, id, name); },
     enter(h, id, at) { sql.exec('INSERT INTO sessions (h, id, at) VALUES (?, ?, ?)', h, id, at); sql.exec('DELETE FROM sessions WHERE id = ? AND h NOT IN (SELECT h FROM sessions WHERE id = ? ORDER BY at DESC, rowid DESC LIMIT ?)', id, id, SEATS); }, leave(h) { sql.exec('DELETE FROM sessions WHERE h = ?', h); },
     call(id, name) { sql.exec('UPDATE accounts SET name = ? WHERE id = ?', name, id); sql.exec('UPDATE players SET name = ? WHERE id = ?', name, id); }, give(from, to) { sql.exec('UPDATE matches SET id = ? WHERE id = ?', to, from); }, drop(id) { sql.exec('DELETE FROM players WHERE id = ?', id); },
-    forget(id) { for (const t of ['players', 'matches', 'sessions', 'accounts', 'flags']) sql.exec(`DELETE FROM ${t} WHERE id = ?`, id); },
+    forget(id) { for (const t of ['players', 'matches', 'sessions', 'accounts', 'flags', 'purses']) sql.exec(`DELETE FROM ${t} WHERE id = ?`, id); },
     /** The last matches of each player are kept, older ones go. */
     log(id, at, m) { sql.exec('INSERT INTO matches (id, at, data) VALUES (?, ?, ?)', id, at, JSON.stringify(m)); sql.exec('DELETE FROM matches WHERE id = ? AND n NOT IN (SELECT n FROM matches WHERE id = ? ORDER BY n DESC LIMIT ?)', id, id, KEEP); },
     history: id => all('SELECT at, data FROM matches WHERE id = ? ORDER BY at DESC, n DESC LIMIT 20', id).map(r => ({ at: r.at, ...JSON.parse(r.data) })),
@@ -88,10 +106,11 @@ export function sqlStore(sql) {
 }
 /** The same in memory, for tests and for playing on this computer. */
 export function memoryStore() {
-  const M = new Map(), H = new Map(), A = new Map(), S = new Map(), F = new Map(), of = mode => [...M.values()].filter(r => r.mode === mode).sort((a, b) => b.points - a.points || b.wins - a.wins || (a.id < b.id ? -1 : 1));
+  const M = new Map(), H = new Map(), A = new Map(), S = new Map(), F = new Map(), W = new Map(), of = mode => [...M.values()].filter(r => r.mode === mode).sort((a, b) => b.points - a.points || b.wins - a.wins || (a.id < b.id ? -1 : 1));
   return { log(id, at, m) { H.set(id, [{ at, ...m }, ...(H.get(id) || [])].slice(0, KEEP)); }, history: id => [...H.get(id) || []].sort((a, b) => b.at - a.at).slice(0, KEEP),
     flag: id => F.get(id) || '', fly(id, c) { if (c) F.set(id, c); else F.delete(id); },
+    purse: id => W.get(id) || null, keep(id, p) { if (p) W.set(id, p); else W.delete(id); },
     session: h => (S.has(h) ? S.get(h) : ''), account: key => A.get(key) || null, save(key, id, name) { A.set(key, { id, name }); }, enter(h, id) { S.set(h, id); const mine = [...S].filter(x => x[1] === id); if (mine.length > SEATS) S.delete(mine[0][0]); }, leave(h) { S.delete(h); },
     call(id, name) { for (const a of A.values()) if (a.id === id) a.name = name; for (const r of M.values()) if (r.id === id) r.name = name; }, give(from, to) { if (H.has(from)) { H.set(to, [...H.get(from), ...(H.get(to) || [])]); H.delete(from); } }, drop(id) { M.delete(id + 1); M.delete(id + 2); },
-    forget(id) { F.delete(id); M.delete(id + 1); M.delete(id + 2); H.delete(id); for (const [k, v] of S) if (v === id) S.delete(k); for (const [k, a] of A) if (a.id === id) A.delete(k); }, get: (id, mode) => (M.has(id + mode) ? { ...M.get(id + mode) } : null), put: r => { M.set(r.id + r.mode, { ...r }); }, top: (mode, n) => of(mode).slice(0, n), count: mode => of(mode).length, above: r => of(r.mode).filter(o => o.id !== r.id && (o.points > r.points || o.points === r.points && (o.wins > r.wins || o.wins === r.wins && o.id < r.id))).length, legend: r => of(r.mode).filter(o => o.rp > r.rp).length < 100 };
+    forget(id) { F.delete(id); W.delete(id); M.delete(id + 1); M.delete(id + 2); H.delete(id); for (const [k, v] of S) if (v === id) S.delete(k); for (const [k, a] of A) if (a.id === id) A.delete(k); }, get: (id, mode) => (M.has(id + mode) ? { ...M.get(id + mode) } : null), put: r => { M.set(r.id + r.mode, { ...r }); }, top: (mode, n) => of(mode).slice(0, n), count: mode => of(mode).length, above: r => of(r.mode).filter(o => o.id !== r.id && (o.points > r.points || o.points === r.points && (o.wins > r.wins || o.wins === r.wins && o.id < r.id))).length, legend: r => of(r.mode).filter(o => o.rp > r.rp).length < 100 };
 }

@@ -35,7 +35,7 @@ class Lines extends DurableObject {
   webSocketError(ws) { this.host.closed(line(ws)); }
 }
 export class Room extends Lines {
-  constructor(ctx, env) { super(ctx, env); ctx.blockConcurrencyWhile(async () => { const saved = await ctx.storage.get('room') || null; this.host = hostRoom({ data, D, now, random: Math.random, saved, lines: ctx.getWebSockets().map(line), save: s => { ctx.storage.put('room', s); }, wipe: () => { ctx.storage.deleteAll(); }, score: r => ledger(env).report({ who: r.who, names: r.names, winner: r.winner, ranked: r.ranked, left: r.left, secs: r.secs, kinds: r.kinds, dealt: r.dealt, best: r.best, wins: r.wins, arena: r.arena }), log: r => console.log(JSON.stringify({ match: r.why, secs: r.secs, kinds: r.kinds, winner: r.winner, fixes: r.fixes, late: r.late })) }); }); }
+  constructor(ctx, env) { super(ctx, env); ctx.blockConcurrencyWhile(async () => { const saved = await ctx.storage.get('room') || null; this.host = hostRoom({ data, D, now, random: Math.random, saved, lines: ctx.getWebSockets().map(line), save: s => { ctx.storage.put('room', s); }, wipe: () => { ctx.storage.deleteAll(); }, worn: id => ledger(env).worn(id), score: r => ledger(env).report({ who: r.who, names: r.names, winner: r.winner, ranked: r.ranked, left: r.left, secs: r.secs, kinds: r.kinds, dealt: r.dealt, best: r.best, wins: r.wins, arena: r.arena }), log: r => console.log(JSON.stringify({ match: r.why, secs: r.secs, kinds: r.kinds, winner: r.winner, fixes: r.fixes, late: r.late })) }); }); }
   open(code, kind, tokens, o) { return this.host.open(code, kind, tokens, o); }
 }
 export class Queue extends Lines {
@@ -59,5 +59,8 @@ export class Ranks extends DurableObject {
   signout(id) { return this.ranks.signout(id); }
   rename(id, name) { return this.ranks.rename(id, name); }
   forget(id) { return this.ranks.forget(id); }
+  buy(id, x) { return this.ranks.buy(id, x); }
+  wear(id, kind, sort, x) { return this.ranks.wear(id, kind, sort, x); }
+  worn(id) { return this.ranks.worn(id); }
   board(id, mode) { return this.ranks.board(id, mode); }
 }

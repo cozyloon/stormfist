@@ -54,7 +54,7 @@
   </div>
   <div class="dock" id="searching" hidden><p class="big"><b id="seekwhat">Looking for an opponent</b><span id="waited">0:00</span></p><p id="hint"></p><button id="botnow" class="plain" hidden>Fight bots instead</button><button id="meanwhile" class="plain">Practice while you wait</button><button id="stopfind" class="plain">Cancel</button></div>
   <p id="crowd" role="status" hidden><b></b><span></span></p>
-  <nav><button class="plain" id="chars">Characters</button><button class="plain" data-page="market">Market</button><button class="plain" data-page="board">Leaderboard</button><button class="plain" data-open="options">Settings</button><button class="plain chip" data-page="account"><canvas width="96" height="96"></canvas><span><b id="chipname"></b><i>No rank yet</i></span><em></em></button></nav>
+  <nav><button class="plain" id="chars">Characters</button><button class="plain" data-page="market">Market <span class="purse"></span></button><button class="plain" data-page="board">Leaderboard</button><button class="plain" data-open="options">Settings</button><button class="plain chip" data-page="account"><canvas width="96" height="96"></canvas><span><b id="chipname"></b><i>No rank yet</i></span><em></em></button></nav>
 </section>
 
 <section id="start" class="screen dim" hidden>
@@ -81,6 +81,11 @@
   </div>
   <label class="field" id="namerow">Your name<input id="myname" maxlength="14" autocomplete="nickname" spellcheck="false" enterkeyhint="done"></label>
   <div id="boardbox" hidden><fieldset class="pick two"><legend>Leaderboard for</legend><label><input type="radio" name="bside" value="1" checked><b>1v1</b></label><label><input type="radio" name="bside" value="2"><b>2v2</b></label></fieldset><div id="blist" tabindex="0"><table id="btable"><thead><tr><th></th><th>Player</th><th>Rank</th><th>Wins</th><th>Points</th></tr></thead><tbody></tbody></table></div><p id="bnote" role="status"></p></div>
+  <div id="shop" hidden>
+    <fieldset class="pick them"><legend>Fighter</legend><label data-el="fire"><input type="radio" name="skind" value="fire" checked><b>Fire</b></label><label data-el="water"><input type="radio" name="skind" value="water"><b>Water</b></label><label data-el="earth"><input type="radio" name="skind" value="earth"><b>Earth</b></label><label data-el="air"><input type="radio" name="skind" value="air"><b>Air</b></label></fieldset>
+    <div id="sitems" tabindex="-1"></div>
+    <div class="sbar"><b class="purse"></b><button id="sbuy" class="main">Buy</button></div><p id="ssay" role="status"></p>
+  </div>
   <button id="pageback" class="main">Back</button>
 </section>
 

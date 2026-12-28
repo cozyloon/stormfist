@@ -9,19 +9,21 @@ const parse = s => { try { const m = JSON.parse(s); return m && typeof m === 'ob
 /** Nobody has a reason to send more than this in a second. */
 const flood = (l, now) => { if (now - (l.from || 0) > 1000) { l.from = now; l.n = 0; } return ++l.n > MOST; };
 
-export function hostRoom({ data, D, now, random, save, wipe, saved = null, lines = [], log = () => {}, score = null }) {
+export function hostRoom({ data, D, now, random, save, wipe, saved = null, lines = [], log = () => {}, score = null, worn = null }) {
   let seats = [null, null]; for (const l of lines) if (l.seat >= 0) seats[l.seat] = l; let timer = null, room = make(saved, seats.reduce((L, l, i) => (l ? [...L, i] : L), []));
   function make(s, live) { return makeRoom({ data, D, now, random, saved: s, live, on: { send: (i, m) => seats[i] && put(seats[i], m), shut: (i, why) => { const l = seats[i]; seats[i] = null; if (l) { l.seat = -1; l.close(1000, why); } }, order: L => { seats = L.map(o => (o < 0 ? null : seats[o] || null)); seats.forEach((l, i) => { if (l && l.seat !== i) { l.seat = i; if (l.mark) l.mark(i); } }); }, keep: save, over: r => { log(r); if (score && r.who) Promise.resolve(score(r)).then(S => { if (S) S.forEach((s, i) => seats[i] && put(seats[i], { t: 'score', ...s })); }).catch(e => console.log('score', String(e))); } } }); }
   if (saved) room.broken();
   function beat() { if (room.busy && !timer) timer = setInterval(() => { room.tick(); rest(); }, TICK); }
   function rest() { if (timer && !room.busy) { clearInterval(timer); timer = null; } if (room.dead) { wipe(); room = make(null, []); } }
   beat();
+  /** Looks up what a player's fighters wear, so that everybody in the match sees it. */
+  function dress(l) { const s = room.state.seats[l.seat], id = s && ((room.state.ids || [])[l.seat] || s.id); if (worn && id) Promise.resolve(worn(id)).then(w => { if (seats[l.seat] === l) room.dress(l.seat, w); }).catch(() => {}); }
   return {
     get room() { return room; }, open: (code, kind, tokens, o) => { if (room.dead) room = make(null, []); const ok = room.open(code, kind, tokens, o); beat(); return ok; },
     message(l, d) {
       if (flood(l, now())) { l.close(1008, 'flood'); return; }
       if (typeof d !== 'string') { if (l.seat >= 0 && d.byteLength <= 1200) room.input(l.seat, d); return; } if (d.length > 600) return; const m = parse(d); if (!m) return;
-      if (!(l.seat >= 0)) { if (m.t !== 'hi') return; const s = room.join(m); if (typeof s !== 'number') { put(l, { t: 'bye', why: s }); l.close(1000, s); return; } seats[s] = l; l.seat = s; if (l.mark) l.mark(s); room.greet(s); } else room.text(l.seat, m); beat();
+      if (!(l.seat >= 0)) { if (m.t !== 'hi') return; const s = room.join(m); if (typeof s !== 'number') { put(l, { t: 'bye', why: s }); l.close(1000, s); return; } seats[s] = l; l.seat = s; if (l.mark) l.mark(s); room.greet(s); dress(l); } else { if (m.t === 'lock') dress(l); room.text(l.seat, m); } beat();
     },
     closed(l) { const s = l.seat; if (s >= 0 && seats[s] === l) { seats[s] = null; l.seat = -1; room.drop(s); beat(); rest(); } },
   };

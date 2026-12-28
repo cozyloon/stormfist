@@ -1,6 +1,6 @@
 // Puts a fighter on the field: reads what the rules say, picks the movement, poses the skeleton, and lets hair and sash swing.
 import { THREE, U } from './gfx.js';
-import { buildFighter } from './body.js';
+import { buildFighter, dress } from './body.js';
 import { I, pose, blender, lengthOf } from './pose.js'; import './strikes.js'; import { LIMP } from './falls.js'; import { lasts } from './acts.js';
 import { clamp, lerp, damp, wrapPi } from './math.js';
 import { floorAt } from './rules/arena.js';
@@ -76,5 +76,5 @@ export function makeFighter(scene, kind, q, A, like = null) {
   function push(p, o, r) { const x = p.x - o.x, yy = p.y - o.y, z = p.z - o.z, d = Math.sqrt(x * x + yy * yy + z * z); if (d < r && d > 1e-5) { const m = r / d; p.set(o.x + x * m, o.y + yy * m, o.z + z * m); } }
   /** A blow landed on this body: (x, z) is the way it pushes. */
   function struck(x, z, force, low, blocked) { const S = Math.sin(yaw), C = Math.cos(yaw); if (blocked) { c.jolt = force; return; } c.hx = x * C - z * S; c.hz = x * S + z * C; c.force = force; c.low = low; flash = 1; }
-  return { rig, update, struck, palms, feet, core, get clip() { return c.clip; }, get t() { return c.t; }, set mood(m) { if (m && m !== mood) idle = 0; mood = m; }, /** Where the eyes go: a point at the feet of what is watched, or null. */ watch(p) { eye = p; }, fidget() { idle = 9.1; }, get flip() { return flipT; }, get phase() { return c.phase; }, get yaw() { return yaw; }, reset() { fresh = true; limp = restY = 0; for (const q of ends) q.on = false; c.clip = 'idle'; c.linked = false; idle = gaze = nod = push1 = push2 = vx = vz = 0; flipT = 99; sq = sqv = 0; }, show(on) { rig.root.visible = on; } };
+  return { rig, update, struck, /** The colours of an outfit, or null. */ wear(dye) { dress(rig, kind, dye, !!like); }, palms, feet, core, get clip() { return c.clip; }, get t() { return c.t; }, set mood(m) { if (m && m !== mood) idle = 0; mood = m; }, /** Where the eyes go: a point at the feet of what is watched, or null. */ watch(p) { eye = p; }, fidget() { idle = 9.1; }, get flip() { return flipT; }, get phase() { return c.phase; }, get yaw() { return yaw; }, reset() { fresh = true; limp = restY = 0; for (const q of ends) q.on = false; c.clip = 'idle'; c.linked = false; idle = gaze = nod = push1 = push2 = vx = vz = 0; flipT = 99; sq = sqv = 0; }, show(on) { rig.root.visible = on; } };
 }

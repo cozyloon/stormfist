@@ -18,7 +18,7 @@ export function makeCrowd(id, on) {
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start())); addEventListener('pagehide', stop); addEventListener('pageshow', e => { if (e.persisted) start(); });
   return { start, seeks(v) { if (v !== seeks) { seeks = v; say({ seeks }); } } };
 }
-/** what: signin, signout, name or forget. */
+/** what: signin, signout, name, forget, buy or wear. */
 export const askAccount = (what, m) => ask('/api/' + what, m);
 export const askBoard = (id, mode) => ask('/api/board', { id, mode });
 /** One line that only listens, says hello, and shows now and then that it is still there. */

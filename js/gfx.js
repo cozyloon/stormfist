@@ -14,6 +14,10 @@ export const U = {
   uNight: u(0), uLamp: u(Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0))), // how dark it is, and the six nearest lamps: position and power
 };
 
+/** The colours that players bought for what they throw: one for each seat, and none in place 0. The last number says how much of it shows. */
+export const AURA = { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 0, 0)) };
+export const DYE = 'uniform vec4 uAura[5]; vec3 dye(vec3 c, float s){ vec4 t = uAura[int(s + .5)]; float v = max(c.r, max(c.g, c.b)); return mix(c, mix(t.rgb, vec3(1.), smoothstep(.8, 2.4, v)*.5)*v, t.a); } ';
+
 /** Exponential fog that is thicker in the valleys and glows towards the sun. */
 export const FOG = /* glsl */`
 uniform vec3 uFog, uGlow, uSun, uFogK;
