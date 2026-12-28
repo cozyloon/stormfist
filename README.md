@@ -47,6 +47,7 @@ Only matches from Find match count. The server decides the points, and stores th
 - A player is a random key kept in the browser, and the server keeps only its fingerprint. Clearing the browser's data starts a new player.
 - The profile page (your name, top right) shows both ranks, totals and the last 20 matches from Find match. Only the browser that holds the key can read it.
 - Players who choose a battleground in Find match only meet players who chose the same one or Random.
+- Seasons last two months and end by themselves (`turn` in `server/ranks.js`). The best rank of the season brings 50 to 1000 coins and a badge, and every rank then starts one rank lower. Points, wins and match history stay. `SOON=1 node tests/online-server.mjs 8110` ends a season every two minutes, to try it.
 - Coins: 25 for a win and 10 for a loss, or 35 and 14 in ranked. Leaving gives 0, and so does a match that somebody left within 30 seconds. They buy outfits and ability colours in the market. The list with prices is `js/looks.js`; the server checks every purchase. Nothing in it changes a fighter's strength, bots keep the usual look, and no real money is involved.
 - `RICH=1 node tests/online-server.mjs 8110` starts a local server where everybody has 5000 coins, to try the market.
 - `ARENA=harbour node tests/online-server.mjs 8110` starts a local server that always picks one battleground (`temple`, `harbour` or `quarry`).

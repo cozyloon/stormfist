@@ -6,7 +6,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), p
 const D = json('combat.json'), data = json('battlegrounds.json'), now = () => Date.now(), bytes = n => randomBytes(n), rooms = new Map(), TYPE = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
 /** RICH=1: everybody starts with coins, to try the market. */
 const db = memoryStore(); if (process.env.RICH) { const p = db.purse; db.purse = id => p(id) || { coins: +process.env.RICH > 1 ? +process.env.RICH : 5000, owned: [], worn: {} }; }
-const ranks = makeRanks({ db, now });
+/** SOON=1: the server's calendar for seasons jumps two months every two minutes. */
+const t0 = Date.now(), ranks = makeRanks({ db, now: process.env.SOON ? () => Date.now() + Math.floor((Date.now() - t0) / 120e3) * 61 * 864e5 : now });
 /** FAKE=1: this computer plays Google, with its own key, so that signing in can be tried without a Google account. */
 const fake = process.env.FAKE ? await fakeGoogle() : null, google = makeGoogle({ client: fake ? 'test' : GOOGLE, now, ...(fake && { load: fake.load }) });
 const room = code => { if (!rooms.has(code)) rooms.set(code, hostRoom({ data, D, now, random: Math.random, save() {}, score: r => ranks.report(r), worn: ranks.worn, wipe: () => rooms.delete(code), log: r => console.log(new Date().toISOString(), code, JSON.stringify(r)) })); return rooms.get(code); };

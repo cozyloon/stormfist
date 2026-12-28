@@ -3,7 +3,7 @@ import { settings, save } from './settings.js';
 import { countries, flag } from './flags.js';
 import { canGoogle, googleButton, firstName } from './account.js';
 import { ITEMS, COIN } from './looks.js';
-import { badge, progress, OPEN, PLACE } from './ranks.js';
+import { badge, medal, PRIZES, progress, OPEN, PLACE } from './ranks.js';
 import { ACTIONS, keysOf, nameOf } from './input.js';
 import { EV } from './rules/move.js';
 const same = x => ({ keys: a => a[x[0]] + (x[1] || ''), pad: x[2] + (x[1] || ''), touch: x[3] });
@@ -67,6 +67,7 @@ export function makeScreens() {
       const d = el('section'), h = el('div', 'prank'), t = el('div'), bar = el('div', 'pbar'), fill = el('i'), dl = el('dl'); h.innerHTML = badge(r.tier); t.append(el('small', '', i ? '2v2' : '1v1'), el('b', '', r.rank), el('span', '', games < OPEN ? `Ranked opens after ${OPEN - games} more finished ${OPEN - games === 1 ? 'match' : 'matches'}` : progress(r))); h.append(t); fill.style.transform = `scaleX(${r.tier < 0 ? Math.min(1, r.ranked / PLACE) : r.tier >= 5 ? 1 : r.left / 100})`; bar.append(fill);
       for (const [a, b] of [['Leaderboard', r.place ? 'Number ' + r.place : '-'], ['Points', r.points], ['Won', r.wins], ['Lost', r.games - r.wins], ['Win rate', r.games ? Math.round(r.wins / r.games * 100) + '%' : '-'], ['Best win streak', r.best]]) { const x = el('div'); x.append(el('dt', '', a), el('dd', '', b)); dl.append(x); } d.append(h, bar, dl); C.append(d);
     });
+    if (p.season) { const S = p.season, B = $('pmedals'), left = until(S.ends); $('pseason').textContent = `Season ${S.n} ends ${left}. ` + (S.best ? `Your best rank is ${S.best.name}. It brings ${S.best.coins} coins and a badge at the end, and then everybody starts one rank lower.` : `Play ranked and get a rank: at the end the best one brings ${PRIZES[0]} to ${PRIZES.at(-1)} coins and a badge.`); B.innerHTML = ''; for (const b of S.badges) { const li = el('li'), t = el('div'); li.innerHTML = medal(b.tier, b.n); t.append(el('b', '', b.name), el('span', '', `Season ${b.n}, ${b.mode}v${b.mode}`)); li.append(t); B.append(li); } }
     if (!p.matches.length) H.append(el('li', 'none', 'Finished matches from Find match are listed here.'));
     for (const m of p.matches) {
       const li = el('li', m.won ? 'won' : 'lost'), c = el('canvas'), who = el('div'), where = el('div'), got = el('div', 'got'), f = m.kind && api.card(m.kind); c.width = c.height = 96; if (f) faceOf(c, f.face); const with_ = L => L.map(x => x.name).join(' and ');
@@ -74,17 +75,18 @@ export function makeScreens() {
       got.append(el('b', '', `+${m.points}`), el('span', '', m.ranked && m.rp !== null ? `${signed(m.rp)} rank` : 'points')); li.append(c, who, where, got); H.append(li);
     }
   }
+  const until = t => { const d = Math.ceil((t - Date.now()) / 864e5); return d <= 1 ? 'within a day' : `in ${d} days`; };
   let boardN = 0; /** The leaderboard, for one or two fighters on each side. */
   async function board() {
     const n = +document.querySelector('[name=bside]:checked').value, my = ++boardN, B = $('btable').tBodies[0], say = t => { $('bnote').textContent = t; }; B.innerHTML = ''; $('btable').hidden = true; say('Loading.'); let b; try { b = await api.board(n); } catch { if (my === boardN) say('The leaderboard cannot be reached. Check your connection and try again.'); return; } if (my !== boardN) return;
-    b.list.forEach((r, i) => { const tr = document.createElement('tr'); tr.className = r.you ? 'you' : ''; for (const v of [i + 1, r.name, null, r.wins, r.points]) { const td = document.createElement('td'); if (v === null) { td.innerHTML = badge(r.tier); const s = document.createElement('span'); s.textContent = r.rank; td.append(s); } else if (tr.cells.length === 1) { const f = flag(r.country); if (f) td.append(f); td.append(v); } else td.textContent = v; tr.append(td); } B.append(tr); }); $('btable').hidden = !b.list.length;
+    b.list.forEach((r, i) => { const tr = document.createElement('tr'); tr.className = r.you ? 'you' : ''; for (const v of [i + 1, r.name, null, r.wins, r.points]) { const td = document.createElement('td'); if (v === null) { td.innerHTML = badge(r.tier); const s = document.createElement('span'); s.textContent = r.rank; td.append(s); } else if (tr.cells.length === 1) { const f = flag(r.country); if (f) td.append(f); td.append(v); if (r.medal) { const m = document.createElement('span'); m.className = 'won1'; m.title = `Season ${r.medal.n}`; m.innerHTML = medal(r.medal.tier, r.medal.n); td.append(m); } } else td.textContent = v; tr.append(td); } B.append(tr); }); $('btable').hidden = !b.list.length;
     say(!b.list.length ? 'Nobody has finished a match yet. Be the first.' : b.me && b.me.place ? `You are number ${b.me.place} of ${b.count}, with ${b.me.points} points.` : 'Finish a match from Find match to get on the list.');
   }
   const faceOf = (c, f) => { if (f) c.getContext('2d').drawImage(f, 0, 0, c.width, c.height); };
   /** What the play panel shows. It depends on the page, on the team and on what was chosen. */
   function ways() {
     const w = way(), on = !!(T && T.on), mate = on && T.mate, me = on && T.mine, two = settings.side === 2, bots = document.querySelector('[name=foe]:checked').value !== 'practice'; all('#dock [data-way]').forEach(e => { e.hidden = !e.dataset.way.includes(w); }); $('dock').dataset.on = w; $('title').classList.toggle('teamed', on);
-    { const r = mine[two ? 1 : 0], e = $('myrank'), lock = games !== null && games < OPEN; e.hidden = !(w === 'find' && settings.ranked); e.querySelector('i').innerHTML = badge(r ? r.tier : -1); e.querySelector('b').textContent = `${r ? r.rank : 'Unranked'} in ${two ? '2v2' : '1v1'}`; e.querySelector('span').textContent = lock ? `Opens after ${OPEN - games} more finished ${OPEN - games === 1 ? 'match' : 'matches'}` : r ? progress(r) : 'Your rank cannot be reached right now'; }
+    { const r = mine[two ? 1 : 0], e = $('myrank'), lock = games !== null && games < OPEN; e.hidden = !(w === 'find' && settings.ranked); e.querySelector('i').innerHTML = badge(r ? r.tier : -1); e.querySelector('b').textContent = `${r ? r.rank : 'Unranked'} in ${two ? '2v2' : '1v1'}`; e.querySelector('span').textContent = lock ? `Opens after ${OPEN - games} more finished ${OPEN - games === 1 ? 'match' : 'matches'}` : r ? progress(r) + (r.season ? `, ${Math.max(1, Math.ceil((r.season.ends - Date.now()) / 864e5))} days left` : '') : 'Your rank cannot be reached right now'; }
     if (w === 'solo') { $('sides').hidden = !bots; const n = +document.querySelector('[name=sides]:checked').value; $('them').hidden = !bots || n > 1; }
     if (w === 'team') { $('team').hidden = !on; $('tenter').hidden = on; $('teamnote').hidden = on; $('board').hidden = !!mate; }
     $('findnote').textContent = two ? (mate ? `You search together with ${mate.name}.` : 'If you have no teammate, one is found for you.') : 'Against a player of similar skill who is online now.'; if (settings.ranked) $('findnote').textContent = games !== null && games < OPEN ? `Ranked opens after ${OPEN - games} more finished ${OPEN - games === 1 ? 'match' : 'matches'} from Find match.` : two && mate ? 'Both of you must choose Ranked.' : 'Win to climb, lose and you drop.'; if (w === 'find' && settings.ground !== 'any' && !(settings.ranked && games !== null && games < OPEN)) $('findnote').textContent = 'You only meet players who want this battleground or Random. Random is fastest.'; $('tleave').hidden = !(w === 'team' && on);
