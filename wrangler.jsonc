@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-01",
   // The whole game is served from here too, so players need only one address. .assetsignore says what is left out.
   "assets": { "directory": ".", "run_worker_first": ["/api/*"] },
-  "durable_objects": { "bindings": [{ "name": "QUEUE", "class_name": "Queue" }, { "name": "ROOM", "class_name": "Room" }, { "name": "RANKS", "class_name": "Ranks" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Queue", "Room"] }, { "tag": "v2", "new_sqlite_classes": ["Ranks"] }],
+  "durable_objects": { "bindings": [{ "name": "QUEUE", "class_name": "Queue" }, { "name": "ROOM", "class_name": "Room" }, { "name": "RANKS", "class_name": "Ranks" }, { "name": "CROWD", "class_name": "Crowd" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Queue", "Room"] }, { "tag": "v2", "new_sqlite_classes": ["Ranks"] }, { "tag": "v3", "new_sqlite_classes": ["Crowd"] }],
   "observability": { "enabled": true }
 }

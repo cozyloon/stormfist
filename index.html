@@ -153,10 +153,25 @@
 <div id="flash" role="alert" hidden></div>
 <div id="edit" hidden><p>Drag the buttons where you want them.</p><button id="editdone" class="main">Done</button><button id="editreset" class="plain">Original places</button></div>
 
-<section id="load" aria-live="polite">
+<div id="veil"></div>
+<section id="load">
   <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3a5e"/><stop offset=".55" stop-color="#b9785a"/><stop offset=".8" stop-color="#eab27c"/></linearGradient></defs><path fill="url(#s)" d="M0 0h1200v700H0z"/><circle cx="820" cy="395" r="46" fill="#ffe0ad"/><path fill="#8f6a68" d="M0 470 130 380l90 60 130-150 120 130 90-60 150 120 120-150 130 110 110-70 130 100v230H0z"/><path fill="#5e4650" d="m0 540 180-80 120 70 170-120 110 100 160-60 170 90 130-70 160 80v150H0z"/><path fill="#d9b59a" opacity=".55" d="M0 580q150-34 300-8t300-6 300 6 300-10v138H0z"/><g fill="#2a1c22"><path d="M250 700l50-62h600l50 62zM410 638v-34h380v34z"/><path d="M452 604V470h20v134zM548 604V470h16v134zM636 604V470h16v134zM728 604V470h20v134z"/><path d="M400 470q100-22 200-112 100 90 200 112l22-14q-6 28-34 32H412q-28-4-34-32zM594 366l6-34 6 34z"/><path d="M584 488h32v14q14 12 18 44h-68q4-32 18-44z"/></g></svg>
-  <h1>Storm<b>fist</b></h1><p id="step">Loading</p><div class="bar"><i id="bar"></i></div>
+  <img id="art" alt=""><div class="shade"></div><div class="sweep" aria-hidden="true"><i></i><i></i></div><div class="sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <h1>Storm<b>fist</b></h1>
+  <div class="cast"><span></span><b></b><i></i></div>
+  <div class="tips"></div>
+  <div class="foot"><div class="turn" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p id="step" role="status">Loading</p><b id="percent">0%</b><div class="bar"><i id="bar"></i></div></div>
 </section>
+<script>
+// The loading screen shows one of the four fighters. It runs before anything else is loaded, and all of its movement is CSS, so it goes on while the game is being built.
+(function () {
+  var L = document.getElementById('load'), C = [['fire', 'Kessa', 'Volcanic quarry'], ['water', 'Maren', 'Storm harbour'], ['earth', 'Tor', 'Volcanic quarry'], ['air', 'Ilo', 'Mountain temple']], c = C[Math.random() * 4 | 0], a = document.getElementById('art');
+  L.dataset.el = c[0]; L.querySelector('.cast span').textContent = c[0]; L.querySelector('.cast b').textContent = c[1]; L.querySelector('.cast i').textContent = c[2]; a.onload = function () { a.className = 'in'; }; a.src = 'art/' + c[0] + '.webp';
+  var T = ['Block just before a hit lands for a perfect block.', 'Caught in a string of hits? Dodge to escape. It costs 50 chi.', 'Time your light attacks with each hit to land all four.', 'Hold your first ability for a stronger one.', 'Lava burns, but it never knocks you out.', 'Steam vents in the quarry lift you into the air.', 'Choose the Random battleground to find an opponent fastest.'].sort(function () { return Math.random() - 0.5; }).slice(0, 4), B = L.querySelector('.tips');
+  T.forEach(function (t, i) { var p = document.createElement('p'); p.textContent = t; p.style.animationDelay = i * 4.5 + 's'; B.appendChild(p); });
+  L.querySelectorAll('.sparks i').forEach(function (e) { var s = 2 + Math.random() * 5; e.style.cssText = 'left:' + Math.random() * 100 + '%;width:' + s + 'px;height:' + s + 'px;animation-duration:' + (4 + Math.random() * 6) + 's;animation-delay:-' + Math.random() * 10 + 's'; });
+})();
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

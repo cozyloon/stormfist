@@ -7,9 +7,17 @@ const store = (KEEP, long) => ({ recall() { try { const s = JSON.parse(sessionSt
 /** Points and ranks. id: the secret that says who this player is. */
 const ask = (path, m) => fetch((SERVER || '') + path, { method: 'POST', body: JSON.stringify(m) }).then(r => (r.ok ? r.json() : Promise.reject(new Error('no answer'))));
 export const askProfile = id => ask('/api/profile', { id });
-/** Says that this page is open, and hears how many others are. */
-export const askOnline = (id, seeks) => ask('/api/online', { id, seeks });
-export const sayGone = id => { try { navigator.sendBeacon((SERVER || '') + '/api/online', JSON.stringify({ id, gone: 1 })); } catch { /* it is noticed a little later */ } };
+/** One line that is open while this page is looked at. on(r) hears how many players are online whenever that changes, or null when it is not known. */
+export function makeCrowd(id, on) {
+  let ws = null, wait = 2e3, again = 0, calm = 0, seeks = false; const say = m => { if (ws && ws.readyState === 1) ws.send(typeof m === 'string' ? m : JSON.stringify(m)); };
+  function stop() { clearTimeout(again); clearInterval(calm); const w = ws; ws = null; if (w) w.close(); }
+  function start() {
+    stop(); if (document.hidden) return; const w = ws = new WebSocket((SERVER || location.origin).replace(/^http/, 'ws') + '/api/here'); w.onopen = () => { wait = 2e3; say({ id: id(), seeks }); calm = setInterval(() => say('ping'), 20e3); }; w.onmessage = e => { if (w === ws) try { on(JSON.parse(e.data)); } catch { /* "pong" */ } };
+    w.onclose = () => { if (w !== ws) return; stop(); on(null); again = setTimeout(start, wait * (0.7 + Math.random() * 0.6)); wait = Math.min(wait * 2, 60e3); };
+  }
+  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start())); addEventListener('pagehide', stop); addEventListener('pageshow', e => { if (e.persisted) start(); });
+  return { start, seeks(v) { if (v !== seeks) { seeks = v; say({ seeks }); } } };
+}
 /** what: signin, signout, name or forget. */
 export const askAccount = (what, m) => ask('/api/' + what, m);
 export const askBoard = (id, mode) => ask('/api/board', { id, mode });

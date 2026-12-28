@@ -5,6 +5,7 @@ import data from '../data/battlegrounds.json';
 import D from '../data/combat.json';
 import { hostRoom, hostQueue, makeCode } from './lines.js';
 import { makeRanks, sqlStore } from './ranks.js';
+import { hostCrowd } from './crowd.js';
 import { makeGoogle } from './google.js';
 import { PATHS, answer } from './api.js';
 import { GOOGLE } from '../js/config.js';
@@ -15,6 +16,7 @@ const ledger = env => env.RANKS.get(env.RANKS.idFromName('all'));
 export default {
   async fetch(req, env) {
     const path = new URL(req.url).pathname; if (path === '/api/up') return Response.json({ ok: true }); if (PATHS.includes(path) && req.method === 'POST') return Response.json(await answer(path, await req.text(), ledger(env), google)); if (req.headers.get('Upgrade') !== 'websocket') return new Response('Not found', { status: 404 });
+    if (path === '/api/here') return env.CROWD.get(env.CROWD.idFromName('all')).fetch(req);
     if (path === '/api/queue') return env.QUEUE.get(env.QUEUE.idFromName('all')).fetch(req);
     if (path === '/api/room/new' || path === '/api/team/new') { for (let k = 0; k < 5; k++) { const code = makeCode(bytes), room = env.ROOM.get(env.ROOM.idFromName(code)); if (await room.open(code, path === '/api/team/new' ? 'team' : 'custom', null)) return room.fetch(req); } return new Response('Busy', { status: 503 }); }
     const m = /^\/api\/room\/([2-9A-HJKMNP-Z]{6})$/.exec(path); return m ? env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(req) : new Response('Not found', { status: 404 });
@@ -23,7 +25,7 @@ export default {
 
 /** One object for each connection, kept between messages. What must survive a sleep is attached to the connection itself. */
 const known = new WeakMap();
-function line(ws) { let l = known.get(ws); if (!l) { const a = ws.deserializeAttachment() || {}; l = { seat: a.seat ?? -1, who: a.who, send: d => ws.send(d), close: (c, w) => { try { ws.close(c, w); } catch { /* already closed */ } }, mark: seat => ws.serializeAttachment({ seat }), keep: who => ws.serializeAttachment({ who }) }; known.set(ws, l); } return l; }
+function line(ws) { let l = known.get(ws); if (!l) { const a = ws.deserializeAttachment() || {}; l = { ws, seat: a.seat ?? -1, who: a.who, send: d => ws.send(d), close: (c, w) => { try { ws.close(c, w); } catch { /* already closed */ } }, mark: seat => ws.serializeAttachment({ seat }), keep: who => ws.serializeAttachment({ who }) }; known.set(ws, l); } return l; }
 class Lines extends DurableObject {
   /** A line that is silent for long gets cut on the way. The answer to "ping" is given without waking anything. */
   constructor(ctx, env) { super(ctx, env); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
@@ -40,12 +42,16 @@ export class Queue extends Lines {
   constructor(ctx, env) { super(ctx, env); this.host = hostQueue({ D, now, bytes, lines: ctx.getWebSockets().map(line), make: (code, T, o) => env.ROOM.get(env.ROOM.idFromName(code)).open(code, 'random', T, o), gate: (id, mode) => ledger(env).gate(id, mode), skill: (id, mode) => ledger(env).skill(id, mode).catch(() => 1000), later: ms => { ctx.storage.setAlarm(Date.now() + ms); }, arenas: data.arenas.map(a => a.id) }); }
   alarm() { return this.host.again(); }
 }
+/** Everybody who has the game open, for the number in the menu. */
+export class Crowd extends Lines {
+  constructor(ctx, env) { super(ctx, env); this.host = hostCrowd({ now, lines: () => ctx.getWebSockets().map(line), beat: l => +(ctx.getWebSocketAutoResponseTimestamp(l.ws) || 0), later: ms => { ctx.storage.setAlarm(Date.now() + ms); } }); }
+  alarm() { this.host.again(); }
+}
 /** One object that keeps everybody's points and ranks. */
 export class Ranks extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.ranks = makeRanks({ db: sqlStore(ctx.storage.sql), now }); }
   report(m) { return this.ranks.report(m); }
   gate(id, mode) { return this.ranks.gate(id, mode); }
-  online(id, seeks, gone) { return this.ranks.online(id, seeks, gone); }
   skill(id, mode) { return this.ranks.skill(id, mode); }
   country(id, c) { return this.ranks.country(id, c); }
   profile(id) { return this.ranks.profile(id); }

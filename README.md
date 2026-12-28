@@ -59,3 +59,10 @@ Only matches from Find match count. The server decides the points, and stores th
 
 - Players choose a country in their profile. The flags are drawn in code (`js/flags.js`).
 - Find match pairs players of similar skill first. The allowed gap grows while they wait, and after 30 seconds anybody will do (`near` in `server/queue.js`). The skill score is never shown.
+
+## Online count, menu background and loading screen
+
+- Every open page keeps one line to the Durable Object `Crowd` (`server/crowd.js`), which tells all of them how many are online as it changes.
+- The menu shows the chosen battleground behind the fighter (`backdrop` in `js/main.js`).
+- The loading screen's pictures in `art/` are screenshots of this game. Its movement is all CSS, so it goes on while the game is built.
+- `cozyloon.github.io/stormfist` only forwards to the game. The page is in the branch `gh-pages`.
