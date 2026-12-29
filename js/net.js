@@ -42,7 +42,7 @@ export function makeNet(D, who, on, team = false) {
       switch (m.t) {
         case 'pong': pong(m); break; case 'score': on.score(m); break; case 'bye': stop(m.why, m.front, m.mate, m.n); break;
         case 'room': { const back = tries; tries = 0; view = m; seat.code = m.code; remember(seat); if (back) on.lost(false); set('room'); on.room(m); break; }
-        case 'go': on.go(m); break; case 'hold': on.hold(m); break; case 'fix': on.fix(m); break; case 'end': on.end(m); break; case 'search': on.search(m.party, m.ranked); break; case 'stop': on.stop(); break;
+        case 'go': on.go(m); break; case 'hold': on.hold(m); break; case 'fix': on.fix(m); break; case 'end': on.end(m); break; case 'search': on.search(m.party, m.ranked); break; case 'stop': on.stop(); break; case 'voice': if (on.voice) on.voice(m); break;
       }
     }, up => { if (!seat.code) return stop(up ? 'gone' : 'offline'); if (!tries) { since = Date.now(); on.lost(true); } if (Date.now() - since > LONG) return stop('lost'); tries++; timer = setTimeout(() => enter('/api/room/' + seat.code, seat), Math.min(2500, 250 * tries)); });
     let n = 0; clearInterval(beat); const w = ws; w.addEventListener('open', () => { if (w !== ws || team) return; ping(); beat = setInterval(() => { n++; if (n < 8 || n % 8 === 0) ping(); }, 250); });

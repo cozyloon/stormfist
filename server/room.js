@@ -92,6 +92,7 @@ export function makeRoom({ data, D, now, random, on, saved = null, live = [] }) 
       const s = R.seats[i], host = R.kind === 'custom' && i === R.host; if (!s || !m || typeof m !== 'object') return; switch (m.t) {
         case 'ping': say(i, { t: 'pong', c: +m.c || 0, s: now() }); break;
         case 'here': heardAt[i] = now(); break; // back at the game after a pause
+        case 'voice': if (m.d && typeof m.d === 'object') people().forEach(j => { if (j !== i && (R.kind === 'team' || team(j) === team(i))) say(j, { t: 'voice', i, d: m.d }); }); break; // only teammates hear each other
         case 'leave': gone(i, 'left'); on.shut(i, 'bye'); break;
         case 'ready': if (R.kind === 'team') { if (s.busy) break; s.ready = !!m.on; s.ranked = !!m.ranked; if (!s.ready) halt(i); show(); seek(); } else if (R.kind === 'custom' && phase === 'room' && !host) { s.ready = !!m.on; show(); } break;
         case 'busy': if (R.kind === 'team') { s.busy = !!m.on; s.ready = false; if (R.search && R.seats.every(x => !x || x.busy)) R.search = ''; keep(); show(); } break; // in a match now, or back from it

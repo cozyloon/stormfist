@@ -22,7 +22,7 @@ export function hostRoom({ data, D, now, random, save, wipe, saved = null, lines
     get room() { return room; }, open: (code, kind, tokens, o) => { if (room.dead) room = make(null, []); const ok = room.open(code, kind, tokens, o); beat(); return ok; },
     message(l, d) {
       if (flood(l, now())) { l.close(1008, 'flood'); return; }
-      if (typeof d !== 'string') { if (l.seat >= 0 && d.byteLength <= 1200) room.input(l.seat, d); return; } if (d.length > 600) return; const m = parse(d); if (!m) return;
+      if (typeof d !== 'string') { if (l.seat >= 0 && d.byteLength <= 1200) room.input(l.seat, d); return; } if (d.length > (d.startsWith('{"t":"voice"') ? 6000 : 600)) return; const m = parse(d); if (!m) return;
       if (!(l.seat >= 0)) { if (m.t !== 'hi') return; const s = room.join(m); if (typeof s !== 'number') { put(l, { t: 'bye', why: s }); l.close(1000, s); return; } seats[s] = l; l.seat = s; if (l.mark) l.mark(s); room.greet(s); dress(l); } else { if (m.t === 'lock') dress(l); room.text(l.seat, m); } beat();
     },
     closed(l) { const s = l.seat; if (s >= 0 && seats[s] === l) { seats[s] = null; l.seat = -1; room.drop(s); beat(); rest(); } },

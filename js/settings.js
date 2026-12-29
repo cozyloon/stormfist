@@ -1,5 +1,5 @@
 // Everything the player can choose, kept on this device.
-const KEY = 'stormfist.settings', DEFAULT = { quality: 'auto', look: 1, invert: false, calm: false, saver: false, perf: false, size: 1, swap: false, keys: null, spots: null, sound: true, sfx: 0.9, music: 0.6, help: true, lock: null, numbers: true, shapes: false, name: '', side: 1, same: false, ranked: false, ground: 'any', entered: false, signed: false, country: '', fighter: 'fire', prized: 0 };
+const KEY = 'stormfist.settings', DEFAULT = { quality: 'auto', look: 1, invert: false, calm: false, saver: false, perf: false, size: 1, swap: false, keys: null, spots: null, sound: true, sfx: 0.9, music: 0.6, help: true, lock: null, numbers: true, shapes: false, name: '', side: 1, same: false, ranked: false, ground: 'any', entered: false, signed: false, country: '', fighter: 'fire', prized: 0, ear: true };
 export const settings = { ...DEFAULT }; try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private window: choices last until it is closed */ }
 export const guestName = () => 'Guest ' + (1000 + Math.random() * 9000 | 0);
 if (!settings.name) { settings.name = guestName(); save(); }

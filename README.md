@@ -34,6 +34,7 @@ The game and its match server run on Cloudflare Workers. `wrangler.jsonc` holds 
 - `server/` is the match server: `room.js` runs a match, `queue.js` pairs players and keeps the list of those who look for a teammate, `worker.js` is the Cloudflare part.
 - `js/team.js` is the team of two before a match.
 - `js/net.js` is the connection, and `js/rollback.js` shows your own moves at once and corrects guesses about the other player.
+- `js/voice.js` is the free team voice: teammates talk directly from browser to browser, and the server only passes on the short messages that set up the call. `js/talk.js` places its microphone and speaker buttons (keys Y and U). The microphone starts off and the speaker starts on. There is no relay server, so on some mobile and office networks the voice may not connect.
 - `js/falls.js` holds falling, knockouts and getting up. `js/acts.js` holds each fighter's stance, run, round opening and victory.
 - `data/battlegrounds.json` holds the three layouts.
 - `js/body.js` and `js/pose.js` make the fighter and its movement. `js/temple.js` makes the temple.
